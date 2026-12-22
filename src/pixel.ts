@@ -75,3 +75,11 @@ export function flipX(src: HTMLCanvasElement): HTMLCanvasElement {
   ctx.drawImage(src, 0, 0);
   return canvas;
 }
+
+export function scaleCanvas(src: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
+  const canvas = makeCanvas(w, h);
+  const ctx = ctx2d(canvas);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0, w, h);
+  return canvas;
+}

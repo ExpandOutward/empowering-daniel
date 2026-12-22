@@ -6,6 +6,7 @@ import {
   hash2,
   makeCanvas,
   px,
+  scaleCanvas,
   spriteFromRows,
   type RGB,
 } from "./pixel";
@@ -405,13 +406,13 @@ function line(
 }
 
 function drawHouse(): HTMLCanvasElement {
-  const w = 210;
-  const h = 170;
+  const w = 294;
+  const h = 238;
   const canvas = makeCanvas(w, h);
   const ctx = ctx2d(canvas);
 
   fill(ctx, PAL.wall1, 0, 0, w, h);
-  drawHippedRoof(ctx, 4, 4, w - 8, h - 20, {
+  drawHippedRoof(ctx, 6, 6, w - 12, h - 28, {
     n: PAL.roof2,
     s: PAL.roof1,
     e: PAL.roof0,
@@ -421,41 +422,41 @@ function drawHouse(): HTMLCanvasElement {
   });
 
   // South wall band
-  fill(ctx, PAL.wall0, 2, h - 18, w - 4, 16);
-  fill(ctx, PAL.wall1, 2, h - 18, w - 4, 2);
-  fill(ctx, PAL.trim, 2, h - 3, w - 4, 2);
+  fill(ctx, PAL.wall0, 3, h - 25, w - 6, 22);
+  fill(ctx, PAL.wall1, 3, h - 25, w - 6, 3);
+  fill(ctx, PAL.trim, 3, h - 4, w - 6, 3);
 
   // Windows on south wall
-  drawWindow(ctx, 28, h - 15);
-  drawWindow(ctx, 96, h - 15);
-  drawWindow(ctx, 164, h - 15);
+  drawWindow(ctx, 39, h - 21);
+  drawWindow(ctx, 134, h - 21);
+  drawWindow(ctx, 230, h - 21);
 
   // West wall sliver + front door under the porch
-  fill(ctx, PAL.wall2, 0, 8, 6, h - 16);
-  fill(ctx, PAL.door2, 1, 74, 5, 28);
-  fill(ctx, PAL.door, 2, 76, 3, 24);
-  px(ctx, PAL.roof4, 4, 88);
+  fill(ctx, PAL.wall2, 0, 11, 8, h - 22);
+  fill(ctx, PAL.door2, 1, 104, 7, 39);
+  fill(ctx, PAL.door, 2, 107, 5, 33);
+  px(ctx, PAL.roof4, 5, 123);
 
   // East wall sliver
-  fill(ctx, PAL.wall1, w - 6, 8, 6, h - 16);
+  fill(ctx, PAL.wall1, w - 8, 11, 8, h - 22);
 
   return canvas;
 }
 
 function drawWindow(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  fill(ctx, PAL.trim, x, y, 14, 10);
-  fill(ctx, PAL.window2, x + 1, y + 1, 12, 8);
-  fill(ctx, PAL.window, x + 2, y + 2, 10, 6);
-  fill(ctx, PAL.white, x + 3, y + 3, 3, 2);
+  fill(ctx, PAL.trim, x, y, 20, 14);
+  fill(ctx, PAL.window2, x + 1, y + 1, 18, 12);
+  fill(ctx, PAL.window, x + 3, y + 3, 14, 8);
+  fill(ctx, PAL.white, x + 4, y + 4, 4, 3);
 }
 
 function drawBumpOut(): HTMLCanvasElement {
-  const w = 54;
-  const h = 66;
+  const w = 76;
+  const h = 92;
   const canvas = makeCanvas(w, h);
   const ctx = ctx2d(canvas);
   fill(ctx, PAL.wall1, 0, 0, w, h);
-  drawHippedRoof(ctx, 2, 2, w - 4, h - 14, {
+  drawHippedRoof(ctx, 3, 3, w - 6, h - 20, {
     n: PAL.roof2,
     s: PAL.roof0,
     e: PAL.roof1,
@@ -463,9 +464,9 @@ function drawBumpOut(): HTMLCanvasElement {
     ridge: PAL.roof4,
     hip: PAL.roof3,
   });
-  fill(ctx, PAL.wall0, 1, h - 12, w - 2, 11);
-  fill(ctx, PAL.trim, 1, h - 2, w - 2, 2);
-  drawWindow(ctx, 20, h - 11);
+  fill(ctx, PAL.wall0, 2, h - 17, w - 4, 15);
+  fill(ctx, PAL.trim, 2, h - 3, w - 4, 3);
+  drawWindow(ctx, 28, h - 16);
   return canvas;
 }
 
@@ -584,10 +585,17 @@ function drawTreeCanopy(): HTMLCanvasElement {
   return canvas;
 }
 
+const DANIEL_SPRITE_W = 23;
+const DANIEL_SPRITE_H = 26;
+
+function danielFrame(rows: readonly string[]): HTMLCanvasElement {
+  return scaleCanvas(spriteFromRows(rows, DANIEL_PAL), DANIEL_SPRITE_W, DANIEL_SPRITE_H);
+}
+
 export function buildSprites(): SpriteBank {
-  const down = [DOWN_IDLE, DOWN_WALK_A, DOWN_WALK_B].map((rows) => spriteFromRows(rows, DANIEL_PAL));
-  const up = [UP_IDLE, UP_WALK_A, UP_WALK_B].map((rows) => spriteFromRows(rows, DANIEL_PAL));
-  const right = [RIGHT_IDLE, RIGHT_WALK_A, RIGHT_WALK_B].map((rows) => spriteFromRows(rows, DANIEL_PAL));
+  const down = [DOWN_IDLE, DOWN_WALK_A, DOWN_WALK_B].map(danielFrame);
+  const up = [UP_IDLE, UP_WALK_A, UP_WALK_B].map(danielFrame);
+  const right = [RIGHT_IDLE, RIGHT_WALK_A, RIGHT_WALK_B].map(danielFrame);
   const left = right.map(flipX);
 
   return {

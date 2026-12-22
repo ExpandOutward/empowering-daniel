@@ -6,6 +6,7 @@ import {
   VIEW_W,
   WORLD_H,
   WORLD_W,
+  LAYOUT,
   blocked,
   buildWorld,
   drawTreeCanopy,
@@ -14,11 +15,11 @@ import {
   type World,
 } from "./world";
 
-const SPEED = 82;
-const PLAYER_W = 10;
-const PLAYER_H = 8;
-const SPRITE_W = 16;
-const SPRITE_H = 18;
+const SPEED = 96;
+const PLAYER_W = 14;
+const PLAYER_H = 11;
+const SPRITE_W = 23;
+const SPRITE_H = 26;
 
 interface Player {
   x: number;
@@ -152,7 +153,7 @@ export class Game {
     const sy = Math.round(this.player.y - SPRITE_H - camY);
 
     // Y-sort the backyard tree canopy so Daniel can walk behind it.
-    if (this.player.y < 428) {
+    if (this.player.y < LAYOUT.tree.y + LAYOUT.tree.h) {
       ctx.drawImage(sprite, sx, sy);
       drawTreeCanopy(ctx, this.sprites, camX, camY);
     } else {

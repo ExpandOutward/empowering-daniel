@@ -14,27 +14,27 @@ export interface Rect {
   h: number;
 }
 
-/** Layout tuned to the landscape sketch of Matt's yard. */
+/** Layout tuned to the landscape sketch of Matt's yard. House is ~40% larger and shifted toward the front yard. */
 export const LAYOUT = {
   hedge: 32,
   leftGap: { y: 228, h: 56 },
   driveGap: { y: 36, h: 88 },
-  house: { x: 300, y: 150, w: 210, h: 170 },
-  porch: { x: 236, y: 168, w: 64, h: 134 },
-  bumpOut: { x: 510, y: 150, w: 54, h: 66 },
-  backPorch: { x: 510, y: 216, w: 70, h: 54 },
-  steps: { x: 510, y: 270, w: 70, h: 26 },
-  garage: { x: 648, y: 328, w: 84, h: 92 },
-  driveway: { x: 636, y: 32, w: 132, h: 296 },
-  sidewalkLeft: { x: 0, y: 236, w: 236, h: 32 },
-  sidewalkWrapN: { x: 220, y: 108, w: 360, h: 28 },
-  sidewalkWrapW: { x: 220, y: 108, w: 28, h: 128 },
-  sidewalkWrapE: { x: 552, y: 108, w: 28, h: 162 },
-  sidewalkToGarage: { x: 580, y: 276, w: 68, h: 28 },
+  house: { x: 186, y: 116, w: 294, h: 238 },
+  porch: { x: 96, y: 141, w: 90, h: 188 },
+  bumpOut: { x: 480, y: 116, w: 76, h: 92 },
+  backPorch: { x: 480, y: 208, w: 98, h: 76 },
+  steps: { x: 480, y: 284, w: 98, h: 36 },
+  garage: { x: 648, y: 240, w: 84, h: 92 },
+  driveway: { x: 636, y: 32, w: 132, h: 208 },
+  sidewalkLeft: { x: 0, y: 236, w: 96, h: 32 },
+  sidewalkWrapN: { x: 64, y: 72, w: 546, h: 32 },
+  sidewalkWrapW: { x: 64, y: 72, w: 32, h: 164 },
+  sidewalkWrapE: { x: 578, y: 72, w: 32, h: 244 },
+  sidewalkToGarage: { x: 610, y: 268, w: 38, h: 48 },
   bushTL: { x: 40, y: 40, w: 28, h: 24 },
   bushBL: { x: 40, y: 448, w: 28, h: 24 },
-  mailbox: { x: 156, y: 214, w: 16, h: 16 },
-  tree: { x: 340, y: 400, w: 28, h: 28 },
+  mailbox: { x: 44, y: 214, w: 16, h: 16 },
+  tree: { x: 568, y: 408, w: 28, h: 28 },
   spawn: { x: 52, y: 252 },
 } as const;
 
@@ -48,17 +48,17 @@ function fillTrapezoidPorch(ctx: CanvasRenderingContext2D, tile: HTMLCanvasEleme
   const p = LAYOUT.porch;
   for (let y = p.y; y < p.y + p.h; y++) {
     const t = (y - p.y) / p.h;
-    const inset = Math.round(Math.abs(t - 0.5) * 28);
+    const inset = Math.round(Math.abs(t - 0.5) * 39);
     const x = p.x + inset;
     const w = p.w - inset;
     drawTiled(ctx, tile, x, y, w, 1);
   }
   ctx.strokeStyle = rgb(PAL.trim);
   ctx.beginPath();
-  ctx.moveTo(p.x + 14.5, p.y + 0.5);
+  ctx.moveTo(p.x + 20.5, p.y + 0.5);
   ctx.lineTo(p.x + p.w - 0.5, p.y + 0.5);
   ctx.lineTo(p.x + p.w - 0.5, p.y + p.h - 0.5);
-  ctx.lineTo(p.x + 14.5, p.y + p.h - 0.5);
+  ctx.lineTo(p.x + 20.5, p.y + p.h - 0.5);
   ctx.lineTo(p.x + 0.5, p.y + p.h / 2);
   ctx.closePath();
   ctx.stroke();
@@ -167,17 +167,17 @@ export function drawWorldObjects(
   ctx.drawImage(sprites.bumpOut, LAYOUT.bumpOut.x - cameraX, LAYOUT.bumpOut.y - cameraY);
 
   // Front door marker on the porch, facing the sidewalk
-  const doorX = LAYOUT.house.x - cameraX - 2;
-  const doorY = LAYOUT.house.y - cameraY + 74;
-  fill(ctx, PAL.door2, doorX, doorY, 6, 26);
-  fill(ctx, PAL.door, doorX + 1, doorY + 2, 4, 22);
-  px(ctx, PAL.roof4, doorX + 4, doorY + 12);
+  const doorX = LAYOUT.house.x - cameraX - 3;
+  const doorY = LAYOUT.house.y - cameraY + 104;
+  fill(ctx, PAL.door2, doorX, doorY, 8, 36);
+  fill(ctx, PAL.door, doorX + 1, doorY + 3, 6, 30);
+  px(ctx, PAL.roof4, doorX + 5, doorY + 17);
 
   // Back porch door on the east face of the bump-out / porch
-  const backX = LAYOUT.bumpOut.x - cameraX + LAYOUT.bumpOut.w - 6;
-  const backY = LAYOUT.backPorch.y - cameraY + 12;
-  fill(ctx, PAL.door2, backX, backY, 6, 24);
-  fill(ctx, PAL.door, backX + 1, backY + 2, 4, 20);
+  const backX = LAYOUT.bumpOut.x - cameraX + LAYOUT.bumpOut.w - 8;
+  const backY = LAYOUT.backPorch.y - cameraY + 17;
+  fill(ctx, PAL.door2, backX, backY, 8, 34);
+  fill(ctx, PAL.door, backX + 1, backY + 3, 6, 28);
 
   ctx.drawImage(sprites.garage, LAYOUT.garage.x - cameraX, LAYOUT.garage.y - cameraY);
   ctx.drawImage(sprites.bush, LAYOUT.bushTL.x - cameraX, LAYOUT.bushTL.y - cameraY);
