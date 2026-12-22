@@ -1,5 +1,5 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
-import { AREAS, HOUSE, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef } from "./areas";
+import { AREAS, HOUSE, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "./areas";
 import { SIDE } from "./palette";
 
 export const VIEW_W = 480;
@@ -445,27 +445,103 @@ function buildForeground(worldW: number): HTMLCanvasElement {
   return canvas;
 }
 
-function paintLabel(ctx: CanvasRenderingContext2D, label: string): void {
-  ctx.font = "bold 16px Trebuchet MS, sans-serif";
+function paintExit(ctx: CanvasRenderingContext2D, exit: ExitZone, floorY: number): void {
+  const x = exit.x + Math.floor(exit.w / 2);
+  if (exit.mark === "door") {
+    fill(ctx, SIDE.trim, x - 14, floorY - 46, 28, 46);
+    fill(ctx, SIDE.door2, x - 11, floorY - 43, 22, 43);
+    fill(ctx, SIDE.door, x - 9, floorY - 41, 18, 41);
+    px(ctx, SIDE.white, x + 5, floorY - 22);
+  } else if (exit.mark === "stairs") {
+    for (let i = 0; i < 6; i++) {
+      const sx = x - 22 + i * 6;
+      const sy = floorY - 8 - i * 6;
+      fill(ctx, SIDE.step, sx, sy + 2, 4, floorY - sy - 2);
+      fill(ctx, SIDE.step2, sx, sy, 16, 4);
+      fill(ctx, SIDE.step3, sx, sy, 16, 1);
+    }
+  } else if (exit.mark === "ladder") {
+    fill(ctx, SIDE.outline, x - 16, floorY - 108, 32, 8);
+    fill(ctx, SIDE.trunk2, x - 10, floorY - 100, 4, 100);
+    fill(ctx, SIDE.trunk, x + 6, floorY - 100, 4, 100);
+    for (let y = floorY - 94; y < floorY - 6; y += 10) {
+      fill(ctx, SIDE.trunk, x - 10, y, 20, 3);
+    }
+  } else if (exit.mark === "tree") {
+    fill(ctx, SIDE.trunk2, x - 8, floorY - 70, 16, 70);
+    fill(ctx, SIDE.trunk, x - 4, floorY - 70, 6, 70);
+    blob(ctx, x, floorY - 92, 28, SIDE.leaf1, 4);
+    blob(ctx, x - 18, floorY - 78, 18, SIDE.leaf0, 5);
+    blob(ctx, x + 18, floorY - 76, 18, SIDE.leaf0, 6);
+  } else {
+    fill(ctx, SIDE.walk0, x - 18, floorY - 10, 36, 10);
+    fill(ctx, SIDE.walk3, x - 18, floorY - 10, 36, 1);
+  }
+
+  ctx.font = "bold 10px Trebuchet MS, sans-serif";
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(12,16,10,0.55)";
-  ctx.fillRect(VIEW_W / 2 - 118, 18, 236, 24);
   ctx.fillStyle = "#f4f0e4";
-  ctx.fillText(label, VIEW_W / 2, 30);
+  ctx.fillText(exit.label, x, exit.mark === "ladder" ? floorY - 118 : floorY - 86);
 }
 
 function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
-  const canvas = makeCanvas(area.worldW, VIEW_H);
+  const worldH = area.worldH ?? VIEW_H;
+  const canvas = makeCanvas(area.worldW, worldH);
   const ctx = ctx2d(canvas);
-  if (area.kind === "inside") {
-    fill(ctx, SIDE.wallIn2, 0, 0, area.worldW, 168);
-    fill(ctx, SIDE.wallIn, 0, 40, area.worldW, 128);
+  const floorY = area.kind === "tree" ? worldH - 42 : WALK_Y + 2;
+
+  if (area.id === "backporch") {
+    fill(ctx, SIDE.sky1, 0, 0, area.worldW, 78);
+    paintSiding(ctx, 0, 78, area.worldW, 90);
+    for (let y = 168; y < VIEW_H; y++) {
+      hline(ctx, y % 6 === 0 ? SIDE.walk1 : SIDE.walk0, 0, y, area.worldW);
+    }
+    fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
+  } else if (area.kind === "tree") {
+    fill(ctx, SIDE.sky1, 0, 0, area.worldW, worldH);
+    paintLawn(ctx, area.worldW, worldH - 70, 70);
+    fill(ctx, SIDE.trunk2, 214, 70, 52, worldH - 112);
+    fill(ctx, SIDE.trunk, 228, 70, 16, worldH - 112);
+    for (let y = 96; y < worldH - 60; y += 28) {
+      fill(ctx, SIDE.trunk2, 206, y, 68, 5);
+    }
+    blob(ctx, 240, 78, 54, SIDE.leaf1, 8);
+    blob(ctx, 196, 108, 32, SIDE.leaf0, 9);
+    blob(ctx, 286, 112, 32, SIDE.leaf0, 10);
+    line(ctx, SIDE.trunk2, 240, 200, 188, 210);
+    line(ctx, SIDE.trunk2, 240, 240, 292, 250);
+    line(ctx, SIDE.trunk2, 240, 320, 180, 330);
+    line(ctx, SIDE.trunk2, 240, 380, 300, 390);
+    blob(ctx, 188, 210, 26, SIDE.leaf1, 11);
+    blob(ctx, 292, 250, 26, SIDE.leaf0, 12);
+    blob(ctx, 180, 330, 24, SIDE.leaf1, 13);
+    blob(ctx, 300, 390, 24, SIDE.leaf0, 14);
+  } else if (area.kind === "inside" || area.kind === "room" || area.kind === "garage") {
+    const wall = area.kind === "garage" ? SIDE.sideWall : SIDE.wallIn;
+    const wall2 = area.kind === "garage" ? SIDE.siding2 : SIDE.wallIn2;
+    fill(ctx, wall2, 0, 0, area.worldW, 168);
+    fill(ctx, wall, 0, 40, area.worldW, 128);
     for (let y = 168; y < VIEW_H; y++) {
       const color = y % 6 === 0 ? SIDE.floorIn2 : SIDE.floorIn;
       hline(ctx, color, 0, y, area.worldW);
     }
     fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
+    if (area.id === "upstairs") {
+      fill(ctx, SIDE.wallIn2, 300, 78, 150, 88);
+      fill(ctx, SIDE.trim, 300, 78, 150, 3);
+      fill(ctx, SIDE.trim, 300, 78, 3, 88);
+      fill(ctx, SIDE.trim, 447, 78, 3, 88);
+      fill(ctx, SIDE.door, 318, 124, 22, 42);
+      ctx.font = "bold 12px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText("Safe Room", 375, 108);
+    }
+  } else if (area.kind === "yard") {
+    fill(ctx, SIDE.sky1, 0, 0, area.worldW, 150);
+    paintLawn(ctx, area.worldW, 150, VIEW_H - 150);
+    paintSiding(ctx, 250, 78, 180, 90);
+    fill(ctx, SIDE.trim, 248, 78, 184, 3);
   } else {
     paintLawn(ctx, area.worldW, 168, VIEW_H - 168);
     fill(ctx, SIDE.sideWall, 168, 70, 144, 144);
@@ -476,9 +552,18 @@ function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
     fill(ctx, SIDE.trim, 166, 68, 4, 146);
     fill(ctx, SIDE.trim, 310, 68, 4, 146);
   }
-  fill(ctx, SIDE.outline, 0, 0, 8, VIEW_H);
-  fill(ctx, SIDE.outline, area.worldW - 8, 0, 8, VIEW_H);
-  paintLabel(ctx, area.label);
+
+  if (area.kind !== "tree") {
+    for (const exit of area.exits) paintExit(ctx, exit, floorY);
+  } else {
+    ctx.font = "bold 10px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f4f0e4";
+    ctx.fillText("Back Yard", 240, worldH - 78);
+  }
+
+  fill(ctx, SIDE.outline, 0, 0, 8, worldH);
+  fill(ctx, SIDE.outline, area.worldW - 8, 0, 8, worldH);
   return canvas;
 }
 
@@ -605,13 +690,14 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       indoor: false,
     };
   }
+  const worldH = area.worldH ?? VIEW_H;
   return {
     sky: emptyLayer(VIEW_W + 240),
     farTrees: emptyLayer(VIEW_W + 360),
     yard: buildPlaceholderYard(area),
     sidewalk: emptyLayer(area.worldW),
     foreground: emptyLayer(area.worldW + 80),
-    indoor: area.kind === "inside",
+    indoor: area.kind === "inside" || area.kind === "room" || area.kind === "garage" || worldH > VIEW_H,
   };
 }
 
