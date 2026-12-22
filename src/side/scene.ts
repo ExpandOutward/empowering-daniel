@@ -1,18 +1,13 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
+import { AREAS, HOUSE, type AreaDef } from "./areas";
 import { SIDE } from "./palette";
 
 export const VIEW_W = 480;
 export const VIEW_H = 270;
-export const WORLD_W = 1680;
 export const GROUND_Y = 214;
 export const WALK_Y = 228;
 
-export const HOUSE = {
-  x: 700,
-  y: 46,
-  w: 248,
-  h: 168,
-} as const;
+export { HOUSE };
 
 export interface Scene {
   sky: HTMLCanvasElement;
@@ -20,6 +15,7 @@ export interface Scene {
   yard: HTMLCanvasElement;
   sidewalk: HTMLCanvasElement;
   foreground: HTMLCanvasElement;
+  indoor: boolean;
 }
 
 function hline(ctx: CanvasRenderingContext2D, color: RGB, x: number, y: number, w: number): void {
@@ -255,14 +251,74 @@ function blob(
   }
 }
 
-function drawTree(ctx: CanvasRenderingContext2D, x: number, ground: number): void {
-  fill(ctx, SIDE.shadow, x - 10, ground - 2, 28, 5);
-  fill(ctx, SIDE.trunk2, x, ground - 52, 10, 52);
-  fill(ctx, SIDE.trunk, x + 2, ground - 52, 5, 52);
-  blob(ctx, x + 5, ground - 78, 28, SIDE.leaf1, 4);
-  blob(ctx, x - 12, ground - 68, 20, SIDE.leaf0, 5);
-  blob(ctx, x + 22, ground - 66, 20, SIDE.leaf0, 6);
-  blob(ctx, x + 4, ground - 92, 16, SIDE.leaf3, 7);
+function drawPine(ctx: CanvasRenderingContext2D, x: number, ground: number, h: number): void {
+  fill(ctx, SIDE.shadow, x - 10, ground - 2, 22, 4);
+  fill(ctx, SIDE.trunk2, x - 2, ground - 20, 5, 20);
+  fill(ctx, SIDE.trunk, x - 1, ground - 20, 2, 20);
+    const layers = [
+    { top: ground - h, half: 7, drop: 24 },
+    { top: ground - h + 18, half: 12, drop: 26 },
+    { top: ground - h + 38, half: 16, drop: 28 },
+  ];
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    const color = i === 1 ? SIDE.pine0 : SIDE.pine1;
+    fillTriangle(
+      ctx,
+      SIDE.pine2,
+      x,
+      layer.top + 2,
+      x - layer.half - 1,
+      layer.top + layer.drop,
+      x + layer.half + 1,
+      layer.top + layer.drop,
+    );
+    fillTriangle(ctx, color, x, layer.top, x - layer.half, layer.top + layer.drop - 3, x + layer.half, layer.top + layer.drop - 3);
+    line(ctx, SIDE.pine3, x, layer.top + 1, x - Math.floor(layer.half / 2), layer.top + 12);
+  }
+}
+
+function drawHedgeBush(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  const rx = w / 2;
+  const ry = 10;
+  for (let py = 0; py < h; py++) {
+    for (let px_ = 0; px_ < w; px_++) {
+      const cx = px_ - rx + 0.5;
+      if (py < ry * 2) {
+        const cy = py - ry;
+        if ((cx * cx) / (rx * rx) + (cy * cy) / (ry * ry) > 1) continue;
+      }
+      const n = hash2(x + px_, y + py, 17);
+      let color: RGB = SIDE.hedge1;
+      if (n > 0.78) color = SIDE.hedge2;
+      else if (n < 0.16) color = SIDE.hedge0;
+      else if (n < 0.26) color = SIDE.hedge3;
+      px(ctx, color, x + px_, y + py);
+    }
+  }
+}
+
+function drawBackWalk(ctx: CanvasRenderingContext2D): void {
+  const nearL = 96;
+  const nearR = 158;
+  const farL = 118;
+  const farR = 148;
+  const nearY = GROUND_Y + 8;
+  const farY = 156;
+  for (let y = farY; y <= nearY; y++) {
+    const t = (y - farY) / (nearY - farY);
+    const x0 = Math.round(farL + (nearL - farL) * t);
+    const x1 = Math.round(farR + (nearR - farR) * t);
+    for (let x = x0; x <= x1; x++) {
+      const n = hash2(x, y, 21);
+      let color: RGB = SIDE.walk0;
+      if (n > 0.9) color = SIDE.walk2;
+      else if (n < 0.08) color = SIDE.walk1;
+      px(ctx, color, x, y);
+    }
+    px(ctx, SIDE.walk3, x0, y);
+    px(ctx, SIDE.walk3, x1, y);
+  }
 }
 
 function drawHedge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
@@ -350,47 +406,66 @@ function buildFarTrees(): HTMLCanvasElement {
   return canvas;
 }
 
-function buildYard(): HTMLCanvasElement {
-  const canvas = makeCanvas(WORLD_W, VIEW_H);
+function buildYard(worldW: number): HTMLCanvasElement {
+  const canvas = makeCanvas(worldW, VIEW_H);
   const ctx = ctx2d(canvas);
-  paintLawn(ctx, WORLD_W, 168, GROUND_Y - 168);
+  paintLawn(ctx, worldW, 168, GROUND_Y - 168);
 
-  drawTree(ctx, 628, GROUND_Y);
+  drawBackWalk(ctx);
   drawHouse(ctx, HOUSE.x, HOUSE.y);
-  drawHedge(ctx, 968, 172, 100, 42);
-  drawHedge(ctx, 1074, 178, 62, 36);
-  drawMailbox(ctx, 1018, GROUND_Y);
+  drawMailbox(ctx, 508, GROUND_Y);
+  drawHedge(ctx, 548, 178, 62, 36);
 
-  drawTree(ctx, 1280, GROUND_Y);
-  drawHedge(ctx, 220, 184, 70, 30);
+  for (let i = 0; i < 4; i++) {
+    const x = 14 + i * 20;
+    const n = hash2(x, 3, 5);
+    drawPine(ctx, x, GROUND_Y, 100 + Math.floor(n * 12));
+  }
+
+  for (let x = 636; x < worldW - 4; x += 16) {
+    drawHedgeBush(ctx, x, 150, 20, 64);
+  }
 
   return canvas;
 }
 
-function buildSidewalk(): HTMLCanvasElement {
-  const canvas = makeCanvas(WORLD_W, VIEW_H);
+function buildSidewalk(worldW: number): HTMLCanvasElement {
+  const canvas = makeCanvas(worldW, VIEW_H);
   const ctx = ctx2d(canvas);
-  fill(ctx, SIDE.walk0, 0, GROUND_Y, WORLD_W, WALK_Y - GROUND_Y + 10);
+  const walkRight = 456;
+  paintLawn(ctx, worldW, GROUND_Y, WALK_Y - GROUND_Y + 10);
+  fill(ctx, SIDE.walk0, 78, GROUND_Y, walkRight - 78, WALK_Y - GROUND_Y + 10);
   for (let y = GROUND_Y; y < WALK_Y + 10; y++) {
-    for (let x = 0; x < WORLD_W; x++) {
+    for (let x = 78; x < walkRight; x++) {
       const n = hash2(x, y, 21);
       if (n > 0.9) px(ctx, SIDE.walk2, x, y);
       else if (n < 0.08) px(ctx, SIDE.walk1, x, y);
     }
   }
-  fill(ctx, SIDE.walk3, 0, GROUND_Y, WORLD_W, 1);
-  fill(ctx, SIDE.walk1, 0, WALK_Y + 9, WORLD_W, 1);
-  for (let x = 0; x < WORLD_W; x += 32) {
+  fill(ctx, SIDE.walk3, 78, GROUND_Y, walkRight - 78, 1);
+  fill(ctx, SIDE.walk1, 78, WALK_Y + 9, walkRight - 78, 1);
+  for (let x = 78; x < walkRight; x += 32) {
     vline(ctx, SIDE.walk3, x, GROUND_Y + 1, WALK_Y - GROUND_Y + 8);
+  }
+
+  for (let y = GROUND_Y; y < WALK_Y + 10; y++) {
+    for (let x = walkRight; x < 640; x++) {
+      const n = hash2(x, y, 3);
+      let color: RGB = SIDE.lawn;
+      if (n > 0.82) color = SIDE.grass1;
+      else if (n > 0.62) color = SIDE.grass0;
+      else if (n < 0.12) color = SIDE.grass2;
+      px(ctx, color, x, y);
+    }
   }
   return canvas;
 }
 
-function buildForeground(): HTMLCanvasElement {
-  const canvas = makeCanvas(WORLD_W + 80, VIEW_H);
+function buildForeground(worldW: number): HTMLCanvasElement {
+  const canvas = makeCanvas(worldW + 80, VIEW_H);
   const ctx = ctx2d(canvas);
-  paintLawn(ctx, WORLD_W + 80, WALK_Y + 10, VIEW_H - (WALK_Y + 10));
-  for (let x = 0; x < WORLD_W + 80; x += 7) {
+  paintLawn(ctx, worldW + 80, WALK_Y + 10, VIEW_H - (WALK_Y + 10));
+  for (let x = 0; x < worldW + 80; x += 7) {
     const n = hash2(x, 4, 14);
     const h = 6 + Math.floor(n * 8);
     fill(ctx, n > 0.5 ? SIDE.fg2 : SIDE.fg, x, VIEW_H - h, 2, h);
@@ -399,13 +474,65 @@ function buildForeground(): HTMLCanvasElement {
   return canvas;
 }
 
-export function buildScene(): Scene {
+function paintLabel(ctx: CanvasRenderingContext2D, label: string): void {
+  ctx.font = "bold 16px Trebuchet MS, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(12,16,10,0.55)";
+  ctx.fillRect(VIEW_W / 2 - 118, 18, 236, 24);
+  ctx.fillStyle = "#f4f0e4";
+  ctx.fillText(label, VIEW_W / 2, 30);
+}
+
+function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
+  const canvas = makeCanvas(area.worldW, VIEW_H);
+  const ctx = ctx2d(canvas);
+  if (area.kind === "inside") {
+    fill(ctx, SIDE.wallIn2, 0, 0, area.worldW, 168);
+    fill(ctx, SIDE.wallIn, 0, 40, area.worldW, 128);
+    for (let y = 168; y < VIEW_H; y++) {
+      const color = y % 6 === 0 ? SIDE.floorIn2 : SIDE.floorIn;
+      hline(ctx, color, 0, y, area.worldW);
+    }
+    fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
+  } else {
+    paintLawn(ctx, area.worldW, 168, VIEW_H - 168);
+    fill(ctx, SIDE.sideWall, 168, 70, 144, 144);
+    fill(ctx, SIDE.siding2, 168, 70, 144, 4);
+    for (let y = 78; y < 210; y += 4) {
+      hline(ctx, SIDE.siding, 172, y, 136);
+    }
+    fill(ctx, SIDE.trim, 166, 68, 4, 146);
+    fill(ctx, SIDE.trim, 310, 68, 4, 146);
+  }
+  fill(ctx, SIDE.outline, 0, 0, 8, VIEW_H);
+  fill(ctx, SIDE.outline, area.worldW - 8, 0, 8, VIEW_H);
+  paintLabel(ctx, area.label);
+  return canvas;
+}
+
+function emptyLayer(worldW: number): HTMLCanvasElement {
+  return makeCanvas(worldW, VIEW_H);
+}
+
+export function buildScene(area: AreaDef = AREAS.front): Scene {
+  if (area.kind === "front") {
+    return {
+      sky: buildSky(),
+      farTrees: buildFarTrees(),
+      yard: buildYard(area.worldW),
+      sidewalk: buildSidewalk(area.worldW),
+      foreground: buildForeground(area.worldW),
+      indoor: false,
+    };
+  }
   return {
-    sky: buildSky(),
-    farTrees: buildFarTrees(),
-    yard: buildYard(),
-    sidewalk: buildSidewalk(),
-    foreground: buildForeground(),
+    sky: emptyLayer(VIEW_W + 240),
+    farTrees: emptyLayer(VIEW_W + 360),
+    yard: buildPlaceholderYard(area),
+    sidewalk: emptyLayer(area.worldW),
+    foreground: emptyLayer(area.worldW + 80),
+    indoor: area.kind === "inside",
   };
 }
 

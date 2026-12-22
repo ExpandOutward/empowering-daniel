@@ -1,10 +1,13 @@
 const LEFT_KEYS = new Set(["ArrowLeft", "KeyA", "a", "A"]);
 const RIGHT_KEYS = new Set(["ArrowRight", "KeyD", "d", "D"]);
+const UP_KEYS = new Set(["ArrowUp", "KeyW", "w", "W"]);
+const DOWN_KEYS = new Set(["ArrowDown", "KeyS", "s", "S"]);
 
 export class SideInput {
   private keys = new Set<string>();
   private pad = 0;
   private held = new Set<string>();
+  private pressed = new Set<string>();
 
   constructor(pad: HTMLElement | null) {
     window.addEventListener("keydown", this.onKeyDown);
@@ -18,6 +21,7 @@ export class SideInput {
       if (!dir) continue;
       const press = (event: Event) => {
         event.preventDefault();
+        if (!this.held.has(dir)) this.pressed.add(dir);
         this.held.add(dir);
         button.classList.add("active");
         this.syncPad();
@@ -44,6 +48,12 @@ export class SideInput {
     return Math.max(-1, Math.min(1, x));
   }
 
+  takePress(dir: "up" | "down"): boolean {
+    if (!this.pressed.has(dir)) return false;
+    this.pressed.delete(dir);
+    return true;
+  }
+
   private syncPad(): void {
     let x = 0;
     if (this.held.has("left")) x -= 1;
@@ -52,10 +62,19 @@ export class SideInput {
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if (LEFT_KEYS.has(event.code) || RIGHT_KEYS.has(event.code) || LEFT_KEYS.has(event.key) || RIGHT_KEYS.has(event.key)) {
+    const walk =
+      LEFT_KEYS.has(event.code) ||
+      RIGHT_KEYS.has(event.code) ||
+      LEFT_KEYS.has(event.key) ||
+      RIGHT_KEYS.has(event.key);
+    const up = UP_KEYS.has(event.code) || UP_KEYS.has(event.key);
+    const down = DOWN_KEYS.has(event.code) || DOWN_KEYS.has(event.key);
+    if (walk || up || down) {
       event.preventDefault();
       this.keys.add(event.code);
       this.keys.add(event.key);
+      if (up && !event.repeat) this.pressed.add("up");
+      if (down && !event.repeat) this.pressed.add("down");
     }
   };
 
@@ -67,6 +86,7 @@ export class SideInput {
   private onBlur = (): void => {
     this.keys.clear();
     this.held.clear();
+    this.pressed.clear();
     this.pad = 0;
   };
 }

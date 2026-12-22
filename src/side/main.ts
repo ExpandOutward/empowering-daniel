@@ -14,7 +14,21 @@ game.start();
 declare global {
   interface Window {
     __EMPOWERING_DANIEL_SIDE__?: { ready: true };
-    __SIDE_STATE__?: { x: number; facing: string; moving: boolean; cameraX: number };
+    __SIDE_STATE__?: {
+      area: string;
+      label: string;
+      x: number;
+      y: number;
+      facing: string;
+      moving: boolean;
+      cameraX: number;
+      minX: number;
+      maxX: number;
+      worldW: number;
+      exit: string | null;
+      cue: "up" | "down" | null;
+      fading: boolean;
+    };
   }
 }
 
