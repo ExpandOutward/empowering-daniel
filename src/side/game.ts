@@ -121,7 +121,7 @@ export class SideGame {
     } else {
       this.player.anim = 0;
     }
-    this.player.y = WALK_Y + 2;
+    this.player.y = this.feetY();
     this.followCamera(dt);
     this.publishDebug();
   }
@@ -131,7 +131,7 @@ export class SideGame {
     this.player.moving = true;
     this.player.anim = (this.player.anim + dt * 2.4) % 1;
     this.player.y -= ENTER_SPEED * dt;
-    if (this.player.y <= WALK_Y - 28) {
+    if (this.player.y <= this.feetY() - 28) {
       const dest = this.entering.dest;
       const destArea = areaById(dest);
       const arriveX = this.entering.destX ?? destArea.spawnX;
@@ -172,7 +172,7 @@ export class SideGame {
     this.area = areaById(id);
     this.scene = this.sceneFor(id);
     this.player.x = clamp(x, this.area.minX, this.area.maxX);
-    this.player.y = WALK_Y + 2;
+    this.player.y = this.feetY();
     this.player.moving = false;
     this.player.anim = 0;
     this.snapCamera();
@@ -234,6 +234,8 @@ export class SideGame {
 
     if (this.area.kind === "front") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam * 1.18), 0);
+    } else if (this.area.kind === "porch") {
+      ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
     }
 
     this.drawCue(ctx, cam);
@@ -255,6 +257,10 @@ export class SideGame {
     if (this.area.canReturn) {
       drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "down");
     }
+  }
+
+  private feetY(): number {
+    return this.area.feetY ?? WALK_Y + 2;
   }
 
   private resize = (): void => {
