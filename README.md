@@ -21,3 +21,5 @@ npm run preview
 ```
 
 The production build is written to `dist/` and uses relative asset paths so it can be hosted on GitHub Pages.
+
+A separate side-view look test lives at `side.html`. Walk left and right with the arrow keys or A/D. On phones, use the large left and right buttons. The original top-down game stays at `index.html`.
