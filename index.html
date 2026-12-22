@@ -7,25 +7,23 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#1a2418" />
-    <title>Empowering Daniel — Stage 1: Matt's Yard (Prototype)</title>
+    <title>Empowering Daniel — Stage 1: Matt's House</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <div id="app">
       <header id="hud">
-        <h1>Empowering Daniel — Stage 1: Matt's Yard (Prototype)</h1>
-        <p id="hint">WASD / arrows to walk · D-pad on touch</p>
+        <h1>Empowering Daniel — Stage 1: Matt's House</h1>
+        <p id="hint">Arrow keys / A-D to walk · left and right buttons on touch</p>
       </header>
       <div id="stage">
-        <canvas id="game" width="768" height="512" aria-label="Matt's Yard"></canvas>
+        <canvas id="game" width="480" height="270" aria-label="Front of the house, side view"></canvas>
       </div>
-      <div id="dpad" aria-hidden="true">
-        <button type="button" data-dir="up" aria-label="Walk up">▲</button>
+      <div id="walk-pad" aria-hidden="true">
         <button type="button" data-dir="left" aria-label="Walk left">◀</button>
         <button type="button" data-dir="right" aria-label="Walk right">▶</button>
-        <button type="button" data-dir="down" aria-label="Walk down">▼</button>
       </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/side/main.ts"></script>
   </body>
 </html>
