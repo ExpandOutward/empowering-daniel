@@ -1,5 +1,5 @@
 import { ctx2d } from "../pixel";
-import { AREAS, PORCH_DOOR_X, areaById, exitAt, type AreaDef, type AreaId, type ExitZone } from "./areas";
+import { AREAS, PORCH_DOOR_X, areaById, exitsAt, roomLabel, type AreaDef, type AreaId, type ExitZone } from "./areas";
 import { SideInput } from "./input";
 import { VIEW_H, VIEW_W, WALK_Y, buildScene, drawStickDaniel, type Scene } from "./scene";
 
@@ -97,7 +97,7 @@ export class SideGame {
 
     const up = this.input.takePress("up");
     const down = this.input.takePress("down");
-    const exit = this.currentExit();
+    const here = this.currentExits();
 
     if (this.area.kind === "tree") {
       this.updateTree(dt, up, down);
@@ -105,16 +105,18 @@ export class SideGame {
       return;
     }
 
-    if (up && exit?.dir === "up") {
-      this.entering = exit;
+    const upExit = here.find((exit) => exit.dir === "up");
+    if (up && upExit) {
+      this.entering = upExit;
       this.player.moving = true;
       this.player.anim = 0;
       this.publishDebug();
       return;
     }
 
-    if (down && exit?.dir === "down") {
-      this.entering = exit;
+    const downExit = here.find((exit) => exit.dir === "down");
+    if (down && downExit) {
+      this.entering = downExit;
       this.player.moving = true;
       this.player.anim = 0;
       this.publishDebug();
@@ -239,18 +241,20 @@ export class SideGame {
     this.snapCamera();
   }
 
-  private currentExit(): ExitZone | null {
+  private currentExits(): ExitZone[] {
     if (this.area.kind === "tree") {
-      return this.player.y >= this.treeBottom() - 2 ? this.area.exits[0] : null;
+      return this.player.y >= this.treeBottom() - 2 ? [this.area.exits[0]] : [];
     }
-    return exitAt(this.area, this.player.x);
+    return exitsAt(this.area, this.player.x);
   }
 
   private publishDebug(): void {
-    const exit = this.currentExit();
+    const here = this.currentExits();
+    const dirs = new Set(here.map((exit) => exit.dir));
+    const cue = dirs.has("up") && dirs.has("down") ? "both" : here[0]?.dir ?? (this.area.canReturn ? "down" : null);
     window.__SIDE_STATE__ = {
       area: this.area.id,
-      label: this.area.label,
+      label: roomLabel(this.area, this.player.x),
       x: this.player.x,
       y: this.player.y,
       facing: this.player.facing < 0 ? "left" : "right",
@@ -259,8 +263,8 @@ export class SideGame {
       minX: this.area.minX,
       maxX: this.area.maxX,
       worldW: this.area.worldW,
-      exit: exit?.id ?? null,
-      cue: exit ? exit.dir : this.area.canReturn ? "down" : null,
+      exit: here[0]?.id ?? null,
+      cue,
       fading: this.fadeMode !== "none" || this.entering !== null,
     };
   }
@@ -329,7 +333,7 @@ export class SideGame {
       ctx.fillStyle = "rgba(12,16,10,0.55)";
       ctx.fillRect(VIEW_W / 2 - 120, 8, 240, 20);
       ctx.fillStyle = "#f4f0e4";
-      ctx.fillText(this.area.label, VIEW_W / 2, 22);
+      ctx.fillText(roomLabel(this.area, this.player.x), VIEW_W / 2, 22);
     }
 
     this.drawCue(ctx, cam, camY);
@@ -344,9 +348,17 @@ export class SideGame {
     if (this.fadeMode !== "none" || this.entering) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    const exit = this.currentExit();
-    if (exit) {
-      drawArrow(ctx, x, Math.round(this.player.y - camY - 52 + bob), exit.dir);
+    const here = this.currentExits();
+    if (here.length > 0) {
+      const y = Math.round(this.player.y - camY - 52 + bob);
+      const up = here.some((exit) => exit.dir === "up");
+      const down = here.some((exit) => exit.dir === "down");
+      if (up && down) {
+        drawArrow(ctx, x - 12, y, "up");
+        drawArrow(ctx, x + 12, y, "down");
+      } else {
+        drawArrow(ctx, x, y, up ? "up" : "down");
+      }
       return;
     }
     if (this.area.canReturn) {
