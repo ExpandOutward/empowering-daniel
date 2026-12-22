@@ -1,20 +1,29 @@
-export type AreaId = "front" | "inside" | "left" | "right";
+export type AreaId = "front" | "porch" | "inside" | "left" | "right";
 
 export interface ExitZone {
   id: string;
   x: number;
   w: number;
   dest: AreaId;
+  destX?: number;
+}
+
+export interface PorchItem {
+  id: string;
+  kind: "mailbox";
+  x: number;
+  y: number;
 }
 
 export interface AreaDef {
   id: AreaId;
   label: string;
-  kind: "front" | "inside" | "side";
+  kind: "front" | "porch" | "inside" | "side";
   worldW: number;
   minX: number;
   maxX: number;
   spawnX: number;
+  feetY?: number;
   exits: readonly ExitZone[];
   canReturn: boolean;
 }
@@ -26,21 +35,40 @@ export const HOUSE = {
   h: 168,
 } as const;
 
+export const PORCH_DOOR_X = 128;
+export const PORCH_FLOOR_Y = 196;
+
+export const PORCH_ITEMS: readonly PorchItem[] = [
+  { id: "door-mailbox", kind: "mailbox", x: 158, y: 156 },
+];
+
 export const AREAS: Record<AreaId, AreaDef> = {
   front: {
     id: "front",
     label: "Matt's House",
     kind: "front",
     worldW: 720,
-    minX: 86,
-    maxX: 628,
+    minX: 16,
+    maxX: 704,
     spawnX: HOUSE.x + 118,
     exits: [
       { id: "left", x: 86, w: 76, dest: "left" },
-      { id: "door", x: 234, w: 56, dest: "inside" },
+      { id: "door", x: 234, w: 56, dest: "porch", destX: 128 },
       { id: "right", x: 468, w: 148, dest: "right" },
     ],
     canReturn: false,
+  },
+  porch: {
+    id: "porch",
+    label: "Porch",
+    kind: "porch",
+    worldW: 480,
+    minX: 28,
+    maxX: 452,
+    spawnX: 128,
+    feetY: PORCH_FLOOR_Y,
+    exits: [{ id: "door", x: 108, w: 44, dest: "inside", destX: 240 }],
+    canReturn: true,
   },
   inside: {
     id: "inside",

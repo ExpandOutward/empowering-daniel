@@ -1,5 +1,5 @@
 import { ctx2d } from "../pixel";
-import { AREAS, areaById, exitAt, type AreaDef, type AreaId, type ExitZone } from "./areas";
+import { AREAS, PORCH_DOOR_X, areaById, exitAt, type AreaDef, type AreaId, type ExitZone } from "./areas";
 import { SideInput } from "./input";
 import { VIEW_H, VIEW_W, WALK_Y, buildScene, drawStickDaniel, type Scene } from "./scene";
 
@@ -37,7 +37,7 @@ export class SideGame {
   private fadeMode: FadeMode = "none";
   private pendingArea: AreaId | null = null;
   private pendingX: number | null = null;
-  private returnPoint: ReturnPoint | null = null;
+  private returnStack: ReturnPoint[] = [];
   private entering: ExitZone | null = null;
   private cueBob = 0;
 
@@ -104,8 +104,10 @@ export class SideGame {
       return;
     }
 
-    if (down && this.area.canReturn && this.returnPoint) {
-      this.beginFade(this.returnPoint.area, this.returnPoint.x);
+    const back = this.returnStack[this.returnStack.length - 1];
+    if (down && this.area.canReturn && back) {
+      this.returnStack.pop();
+      this.beginFade(back.area, back.x);
       this.publishDebug();
       return;
     }
@@ -119,7 +121,7 @@ export class SideGame {
     } else {
       this.player.anim = 0;
     }
-    this.player.y = WALK_Y + 2;
+    this.player.y = this.feetY();
     this.followCamera(dt);
     this.publishDebug();
   }
@@ -129,11 +131,14 @@ export class SideGame {
     this.player.moving = true;
     this.player.anim = (this.player.anim + dt * 2.4) % 1;
     this.player.y -= ENTER_SPEED * dt;
-    if (this.player.y <= WALK_Y - 28) {
+    if (this.player.y <= this.feetY() - 28) {
       const dest = this.entering.dest;
-      this.returnPoint = { area: this.area.id, x: this.player.x };
+      const destArea = areaById(dest);
+      const arriveX = this.entering.destX ?? destArea.spawnX;
+      const returnX = dest === "inside" ? PORCH_DOOR_X : this.player.x;
+      this.returnStack.push({ area: this.area.id, x: returnX });
       this.entering = null;
-      this.beginFade(dest, areaById(dest).spawnX);
+      this.beginFade(dest, arriveX);
     }
   }
 
@@ -167,7 +172,7 @@ export class SideGame {
     this.area = areaById(id);
     this.scene = this.sceneFor(id);
     this.player.x = clamp(x, this.area.minX, this.area.maxX);
-    this.player.y = WALK_Y + 2;
+    this.player.y = this.feetY();
     this.player.moving = false;
     this.player.anim = 0;
     this.snapCamera();
@@ -187,7 +192,7 @@ export class SideGame {
       maxX: this.area.maxX,
       worldW: this.area.worldW,
       exit: exit?.id ?? null,
-      cue: this.area.canReturn ? "down" : exit ? "up" : null,
+      cue: exit ? "up" : this.area.canReturn ? "down" : null,
       fading: this.fadeMode !== "none" || this.entering !== null,
     };
   }
@@ -211,7 +216,7 @@ export class SideGame {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
-    if (this.scene.indoor) {
+    if (this.scene.indoor || this.area.kind === "porch") {
       ctx.drawImage(this.scene.yard, -Math.round(cam), 0);
     } else if (this.area.kind === "front") {
       const skyX = -Math.round(cam * 0.18);
@@ -229,6 +234,8 @@ export class SideGame {
 
     if (this.area.kind === "front") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam * 1.18), 0);
+    } else if (this.area.kind === "porch") {
+      ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
     }
 
     this.drawCue(ctx, cam);
@@ -243,13 +250,17 @@ export class SideGame {
     if (this.fadeMode !== "none" || this.entering) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    if (this.area.canReturn) {
-      drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "down");
-      return;
-    }
     if (exitAt(this.area, this.player.x)) {
       drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "up");
+      return;
     }
+    if (this.area.canReturn) {
+      drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "down");
+    }
+  }
+
+  private feetY(): number {
+    return this.area.feetY ?? WALK_Y + 2;
   }
 
   private resize = (): void => {
