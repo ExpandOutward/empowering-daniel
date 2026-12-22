@@ -252,50 +252,52 @@ function blob(
 }
 
 function drawPine(ctx: CanvasRenderingContext2D, x: number, ground: number, h: number): void {
-  fill(ctx, SIDE.shadow, x - 10, ground - 2, 22, 4);
-  fill(ctx, SIDE.trunk2, x - 2, ground - 20, 5, 20);
-  fill(ctx, SIDE.trunk, x - 1, ground - 20, 2, 20);
-    const layers = [
-    { top: ground - h, half: 7, drop: 24 },
-    { top: ground - h + 18, half: 12, drop: 26 },
-    { top: ground - h + 38, half: 16, drop: 28 },
-  ];
-  for (let i = 0; i < layers.length; i++) {
-    const layer = layers[i];
-    const color = i === 1 ? SIDE.pine0 : SIDE.pine1;
-    fillTriangle(
-      ctx,
-      SIDE.pine2,
-      x,
-      layer.top + 2,
-      x - layer.half - 1,
-      layer.top + layer.drop,
-      x + layer.half + 1,
-      layer.top + layer.drop,
-    );
-    fillTriangle(ctx, color, x, layer.top, x - layer.half, layer.top + layer.drop - 3, x + layer.half, layer.top + layer.drop - 3);
-    line(ctx, SIDE.pine3, x, layer.top + 1, x - Math.floor(layer.half / 2), layer.top + 12);
+  const tiers = 4;
+  const foliageBottom = ground - 18;
+  const span = Math.max(28, foliageBottom - (ground - h));
+  fill(ctx, SIDE.shadow, x - 8, ground - 2, 18, 4);
+
+  for (let i = 0; i < tiers; i++) {
+    const top = ground - h + Math.floor((span * i) / tiers);
+    const bottom = i === tiers - 1 ? foliageBottom : top + Math.floor(span / tiers) + 8;
+    const half = 5 + i * 4;
+    const color = i % 2 === 0 ? SIDE.pine1 : SIDE.pine0;
+    fillTriangle(ctx, SIDE.pine2, x, top + 1, x - half - 1, bottom + 1, x + half + 1, bottom + 1);
+    fillTriangle(ctx, color, x, top, x - half, bottom, x + half, bottom);
+    line(ctx, SIDE.pine3, x - 1, top + 2, x - Math.max(2, half - 3), top + Math.floor((bottom - top) * 0.5));
   }
+
+  const trunkTop = foliageBottom - 10;
+  fill(ctx, SIDE.trunk2, x - 2, trunkTop, 4, ground - trunkTop + 1);
+  fill(ctx, SIDE.trunk, x - 1, trunkTop, 2, ground - trunkTop + 1);
 }
 
-function drawHedgeBush(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  const rx = w / 2;
-  const ry = 10;
+function drawHedgeRow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  const right = x + w - 1;
+  const radius = 18;
   for (let py = 0; py < h; py++) {
     for (let px_ = 0; px_ < w; px_++) {
-      const cx = px_ - rx + 0.5;
-      if (py < ry * 2) {
-        const cy = py - ry;
-        if ((cx * cx) / (rx * rx) + (cy * cy) / (ry * ry) > 1) continue;
+      const wx = x + px_;
+      const bump = 6 + Math.floor((Math.sin(wx * 0.55) + 1) * 4) + Math.floor(hash2(wx, 1, 29) * 3);
+      if (py < bump) continue;
+      if (wx > right - radius) {
+        const cx = right - radius;
+        const cy = y + Math.floor(h / 2) + 2;
+        const dx = wx - cx;
+        const dy = y + py - cy;
+        const rx = radius;
+        const ry = Math.floor(h / 2) - 2;
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1) continue;
       }
-      const n = hash2(x + px_, y + py, 17);
+      const n = hash2(wx, y + py, 17);
       let color: RGB = SIDE.hedge1;
       if (n > 0.78) color = SIDE.hedge2;
       else if (n < 0.16) color = SIDE.hedge0;
       else if (n < 0.26) color = SIDE.hedge3;
-      px(ctx, color, x + px_, y + py);
+      px(ctx, color, wx, y + py);
     }
   }
+  fill(ctx, SIDE.hedge3, x, y + h - 3, w - radius, 3);
 }
 
 function drawBackWalk(ctx: CanvasRenderingContext2D): void {
@@ -319,20 +321,6 @@ function drawBackWalk(ctx: CanvasRenderingContext2D): void {
     px(ctx, SIDE.walk3, x0, y);
     px(ctx, SIDE.walk3, x1, y);
   }
-}
-
-function drawHedge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  for (let py = 0; py < h; py++) {
-    for (let px_ = 0; px_ < w; px_++) {
-      const n = hash2(x + px_, y + py, 11);
-      let color: RGB = SIDE.hedge1;
-      if (n > 0.78) color = SIDE.hedge2;
-      else if (n < 0.16) color = SIDE.hedge0;
-      else if (n < 0.26) color = SIDE.hedge3;
-      px(ctx, color, x + px_, y + py);
-    }
-  }
-  fill(ctx, SIDE.hedge3, x, y + h - 2, w, 2);
 }
 
 function drawMailbox(ctx: CanvasRenderingContext2D, x: number, ground: number): void {
@@ -414,17 +402,13 @@ function buildYard(worldW: number): HTMLCanvasElement {
   drawBackWalk(ctx);
   drawHouse(ctx, HOUSE.x, HOUSE.y);
   drawMailbox(ctx, 508, GROUND_Y);
-  drawHedge(ctx, 548, 178, 62, 36);
 
-  for (let i = 0; i < 4; i++) {
-    const x = 14 + i * 20;
-    const n = hash2(x, 3, 5);
-    drawPine(ctx, x, GROUND_Y, 100 + Math.floor(n * 12));
+  const pineHeights = [100, 116, 106, 120];
+  for (let i = 0; i < pineHeights.length; i++) {
+    drawPine(ctx, 16 + i * 18, GROUND_Y, pineHeights[i]);
   }
 
-  for (let x = 636; x < worldW - 4; x += 16) {
-    drawHedgeBush(ctx, x, 150, 20, 64);
-  }
+  drawHedgeRow(ctx, 642, GROUND_Y - 64, worldW - 642, 64);
 
   return canvas;
 }
