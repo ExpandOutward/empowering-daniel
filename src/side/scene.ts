@@ -1,5 +1,5 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
-import { AREAS, HOUSE, type AreaDef } from "./areas";
+import { AREAS, HOUSE, PORCH_ITEMS, type AreaDef } from "./areas";
 import { SIDE } from "./palette";
 
 export const VIEW_W = 480;
@@ -323,11 +323,12 @@ function drawBackWalk(ctx: CanvasRenderingContext2D): void {
   }
 }
 
-function drawMailbox(ctx: CanvasRenderingContext2D, x: number, ground: number): void {
-  fill(ctx, SIDE.mailPost, x + 6, ground - 22, 3, 22);
-  fill(ctx, SIDE.mail2, x, ground - 30, 16, 10);
-  fill(ctx, SIDE.mail, x + 1, ground - 29, 14, 8);
-  fill(ctx, SIDE.mail2, x + 12, ground - 27, 3, 4);
+function drawWallMailbox(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  fill(ctx, SIDE.outline, x - 1, y - 1, 22, 16);
+  fill(ctx, SIDE.mail2, x, y, 20, 14);
+  fill(ctx, SIDE.mail, x + 1, y + 1, 18, 12);
+  fill(ctx, SIDE.mail2, x + 14, y + 5, 4, 5);
+  fill(ctx, SIDE.trim2, x + 3, y + 3, 8, 2);
 }
 
 function paintLawn(ctx: CanvasRenderingContext2D, w: number, y: number, h: number): void {
@@ -401,7 +402,6 @@ function buildYard(worldW: number): HTMLCanvasElement {
 
   drawBackWalk(ctx);
   drawHouse(ctx, HOUSE.x, HOUSE.y);
-  drawMailbox(ctx, 508, GROUND_Y);
 
   const pineHeights = [100, 116, 106, 120];
   for (let i = 0; i < pineHeights.length; i++) {
@@ -416,31 +416,18 @@ function buildYard(worldW: number): HTMLCanvasElement {
 function buildSidewalk(worldW: number): HTMLCanvasElement {
   const canvas = makeCanvas(worldW, VIEW_H);
   const ctx = ctx2d(canvas);
-  const walkRight = 456;
-  paintLawn(ctx, worldW, GROUND_Y, WALK_Y - GROUND_Y + 10);
-  fill(ctx, SIDE.walk0, 78, GROUND_Y, walkRight - 78, WALK_Y - GROUND_Y + 10);
+  fill(ctx, SIDE.walk0, 0, GROUND_Y, worldW, WALK_Y - GROUND_Y + 10);
   for (let y = GROUND_Y; y < WALK_Y + 10; y++) {
-    for (let x = 78; x < walkRight; x++) {
+    for (let x = 0; x < worldW; x++) {
       const n = hash2(x, y, 21);
       if (n > 0.9) px(ctx, SIDE.walk2, x, y);
       else if (n < 0.08) px(ctx, SIDE.walk1, x, y);
     }
   }
-  fill(ctx, SIDE.walk3, 78, GROUND_Y, walkRight - 78, 1);
-  fill(ctx, SIDE.walk1, 78, WALK_Y + 9, walkRight - 78, 1);
-  for (let x = 78; x < walkRight; x += 32) {
+  fill(ctx, SIDE.walk3, 0, GROUND_Y, worldW, 1);
+  fill(ctx, SIDE.walk1, 0, WALK_Y + 9, worldW, 1);
+  for (let x = 0; x < worldW; x += 32) {
     vline(ctx, SIDE.walk3, x, GROUND_Y + 1, WALK_Y - GROUND_Y + 8);
-  }
-
-  for (let y = GROUND_Y; y < WALK_Y + 10; y++) {
-    for (let x = walkRight; x < 640; x++) {
-      const n = hash2(x, y, 3);
-      let color: RGB = SIDE.lawn;
-      if (n > 0.82) color = SIDE.grass1;
-      else if (n > 0.62) color = SIDE.grass0;
-      else if (n < 0.12) color = SIDE.grass2;
-      px(ctx, color, x, y);
-    }
   }
   return canvas;
 }
@@ -499,6 +486,92 @@ function emptyLayer(worldW: number): HTMLCanvasElement {
   return makeCanvas(worldW, VIEW_H);
 }
 
+function drawPorchDoor(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  fill(ctx, SIDE.trim, x, y, 36, 58);
+  fill(ctx, SIDE.door2, x + 3, y + 3, 30, 55);
+  fill(ctx, SIDE.door, x + 5, y + 5, 26, 51);
+  fill(ctx, SIDE.trim2, x + 9, y + 10, 18, 16);
+  fill(ctx, SIDE.window2, x + 11, y + 12, 14, 12);
+  fill(ctx, SIDE.glassHi, x + 12, y + 13, 5, 3);
+  px(ctx, SIDE.white, x + 26, y + 32);
+}
+
+function drawPorchWindow(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  fill(ctx, SIDE.trim, x, y, 52, 40);
+  fill(ctx, SIDE.window2, x + 3, y + 3, 46, 34);
+  fill(ctx, SIDE.window, x + 5, y + 5, 42, 30);
+  fill(ctx, SIDE.glassHi, x + 8, y + 8, 14, 3);
+  vline(ctx, SIDE.trim, x + 26, y + 3, 34);
+  hline(ctx, SIDE.trim, x + 3, y + 20, 46);
+}
+
+function buildPorch(area: AreaDef): HTMLCanvasElement {
+  const canvas = makeCanvas(area.worldW, VIEW_H);
+  const ctx = ctx2d(canvas);
+  const floorY = 196;
+
+  fill(ctx, SIDE.porchShade, 0, 0, area.worldW, 54);
+  fillTriangle(ctx, SIDE.porchRoof2, 240, 8, 8, 50, 240, 50);
+  fillTriangle(ctx, SIDE.roof2, 240, 8, 240, 50, 472, 50);
+  line(ctx, SIDE.trim, 240, 6, 6, 50);
+  line(ctx, SIDE.trim, 240, 6, 474, 50);
+  fill(ctx, SIDE.trim, 4, 50, 472, 6);
+  fill(ctx, SIDE.outline, 4, 56, 472, 2);
+
+  paintSiding(ctx, 16, 58, area.worldW - 32, floorY - 58);
+  fill(ctx, SIDE.sidingDark, 16, 58, area.worldW - 32, 4);
+  fill(ctx, SIDE.trim, 12, 58, 4, floorY - 58);
+  fill(ctx, SIDE.trim, area.worldW - 16, 58, 4, floorY - 58);
+
+  drawPorchDoor(ctx, 114, 128);
+  drawPorchWindow(ctx, 268, 136);
+
+  for (const item of PORCH_ITEMS) {
+    if (item.kind === "mailbox") drawWallMailbox(ctx, item.x, item.y);
+  }
+
+  const posts = [36, 150, 292, 420];
+  for (const px0 of posts) {
+    fill(ctx, SIDE.post2, px0, 58, 10, floorY - 58);
+    fill(ctx, SIDE.post, px0 + 2, 58, 5, floorY - 58);
+    fill(ctx, SIDE.post3, px0 + 2, 58, 2, floorY - 58);
+  }
+
+  fill(ctx, SIDE.post, 46, 150, 384, 5);
+  fill(ctx, SIDE.post3, 46, 150, 384, 2);
+  for (let x = 52; x < 424; x += 10) {
+    if (x > 108 && x < 156) continue;
+    fill(ctx, SIDE.post2, x, 155, 3, 28);
+  }
+  fill(ctx, SIDE.post2, 46, 182, 384, 4);
+  for (let x = 36; x < 430; x += 4) {
+    fill(ctx, x % 8 === 0 ? SIDE.skirt2 : SIDE.skirt, x, 186, 3, floorY - 186);
+  }
+  fill(ctx, SIDE.post2, 34, 184, 398, 3);
+
+  for (let y = floorY; y < VIEW_H; y++) {
+    const color = y % 5 === 0 ? SIDE.siding2 : SIDE.siding;
+    hline(ctx, color, 0, y, area.worldW);
+  }
+  fill(ctx, SIDE.outline, 0, floorY, area.worldW, 2);
+
+  const steps = [
+    { x: 78, y: 196, w: 72, h: 8 },
+    { x: 70, y: 204, w: 88, h: 8 },
+    { x: 62, y: 212, w: 104, h: 8 },
+    { x: 54, y: 220, w: 120, h: 10 },
+  ];
+  for (const step of steps) {
+    fill(ctx, SIDE.step2, step.x, step.y, step.w, step.h);
+    fill(ctx, SIDE.step3, step.x, step.y, step.w, 2);
+    fill(ctx, SIDE.step, step.x + 2, step.y + 2, step.w - 4, step.h - 3);
+  }
+
+  fill(ctx, SIDE.outline, 0, 0, 8, VIEW_H);
+  fill(ctx, SIDE.outline, area.worldW - 8, 0, 8, VIEW_H);
+  return canvas;
+}
+
 export function buildScene(area: AreaDef = AREAS.front): Scene {
   if (area.kind === "front") {
     return {
@@ -507,6 +580,16 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       yard: buildYard(area.worldW),
       sidewalk: buildSidewalk(area.worldW),
       foreground: buildForeground(area.worldW),
+      indoor: false,
+    };
+  }
+  if (area.kind === "porch") {
+    return {
+      sky: emptyLayer(VIEW_W + 240),
+      farTrees: emptyLayer(VIEW_W + 360),
+      yard: buildPorch(area),
+      sidewalk: emptyLayer(area.worldW),
+      foreground: emptyLayer(area.worldW + 80),
       indoor: false,
     };
   }
