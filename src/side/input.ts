@@ -54,6 +54,15 @@ export class SideInput {
     return true;
   }
 
+  heldDir(dir: "up" | "down"): boolean {
+    if (this.held.has(dir)) return true;
+    const keys = dir === "up" ? UP_KEYS : DOWN_KEYS;
+    for (const key of this.keys) {
+      if (keys.has(key)) return true;
+    }
+    return false;
+  }
+
   private syncPad(): void {
     let x = 0;
     if (this.held.has("left")) x -= 1;

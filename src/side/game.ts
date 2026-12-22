@@ -4,6 +4,7 @@ import { SideInput } from "./input";
 import { VIEW_H, VIEW_W, WALK_Y, buildScene, drawStickDaniel, type Scene } from "./scene";
 
 const SPEED = 78;
+const CLIMB_SPEED = 70;
 const FADE_SPEED = 2.6;
 const ENTER_SPEED = 70;
 
@@ -31,12 +32,14 @@ export class SideGame {
   private scene: Scene;
   private player: Player;
   private cameraX = 0;
+  private cameraY = 0;
   private last = 0;
   private running = false;
   private fade = 0;
   private fadeMode: FadeMode = "none";
   private pendingArea: AreaId | null = null;
   private pendingX: number | null = null;
+  private pendingY: number | null = null;
   private returnStack: ReturnPoint[] = [];
   private entering: ExitZone | null = null;
   private cueBob = 0;
@@ -94,9 +97,23 @@ export class SideGame {
 
     const up = this.input.takePress("up");
     const down = this.input.takePress("down");
-    const exit = exitAt(this.area, this.player.x);
+    const exit = this.currentExit();
 
-    if (up && exit) {
+    if (this.area.kind === "tree") {
+      this.updateTree(dt, up, down);
+      this.publishDebug();
+      return;
+    }
+
+    if (up && exit?.dir === "up") {
+      this.entering = exit;
+      this.player.moving = true;
+      this.player.anim = 0;
+      this.publishDebug();
+      return;
+    }
+
+    if (down && exit?.dir === "down") {
       this.entering = exit;
       this.player.moving = true;
       this.player.anim = 0;
@@ -107,7 +124,7 @@ export class SideGame {
     const back = this.returnStack[this.returnStack.length - 1];
     if (down && this.area.canReturn && back) {
       this.returnStack.pop();
-      this.beginFade(back.area, back.x);
+      this.beginFade(back.area, back.x, null);
       this.publishDebug();
       return;
     }
@@ -126,33 +143,76 @@ export class SideGame {
     this.publishDebug();
   }
 
+  private updateTree(dt: number, upPress: boolean, downPress: boolean): void {
+    const top = 78;
+    const bottom = this.treeBottom();
+    const climbUp = this.input.heldDir("up");
+    const climbDown = this.input.heldDir("down");
+    this.player.x = 240;
+    if (climbUp) {
+      this.player.y = Math.max(top, this.player.y - CLIMB_SPEED * dt);
+      this.player.moving = true;
+      this.player.anim = (this.player.anim + dt * 2.4) % 1;
+    } else if (climbDown) {
+      this.player.y = Math.min(bottom, this.player.y + CLIMB_SPEED * dt);
+      this.player.moving = true;
+      this.player.anim = (this.player.anim + dt * 2.4) % 1;
+    } else {
+      this.player.moving = false;
+      this.player.anim = 0;
+    }
+
+    if (downPress && this.player.y >= bottom - 2) {
+      const exit = this.area.exits[0];
+      this.entering = exit;
+    } else if (upPress && this.player.y >= bottom - 2) {
+      this.player.y = Math.max(top, this.player.y - 8);
+    }
+    this.followCamera(dt);
+  }
+
   private updateEnter(dt: number): void {
     if (!this.entering) return;
     this.player.moving = true;
     this.player.anim = (this.player.anim + dt * 2.4) % 1;
-    this.player.y -= ENTER_SPEED * dt;
-    if (this.player.y <= this.feetY() - 28) {
-      const dest = this.entering.dest;
-      const destArea = areaById(dest);
-      const arriveX = this.entering.destX ?? destArea.spawnX;
-      const returnX = dest === "inside" ? PORCH_DOOR_X : this.player.x;
-      this.returnStack.push({ area: this.area.id, x: returnX });
-      this.entering = null;
-      this.beginFade(dest, arriveX);
+    const climbing = this.entering.mark === "ladder" || this.entering.mark === "tree";
+    if (this.entering.dir === "down" && climbing) this.player.y += ENTER_SPEED * dt;
+    else this.player.y -= ENTER_SPEED * dt;
+
+    const done =
+      this.entering.dir === "down" && climbing
+        ? this.player.y >= this.feetY() + 24
+        : this.player.y <= this.feetY() - 28;
+    if (!done) return;
+
+    const dest = this.entering.dest;
+    const destArea = areaById(dest);
+    const arriveX = this.entering.destX ?? destArea.spawnX;
+    const arriveY = dest === "tree" ? (destArea.worldH ?? VIEW_H) - 42 : null;
+    if (this.area.id === "front" && dest === "porch") {
+      this.returnStack.push({ area: "front", x: this.player.x });
     }
+    if (this.area.id === "porch" && dest === "inside") {
+      this.returnStack.push({ area: "porch", x: PORCH_DOOR_X });
+    }
+    const top = this.returnStack[this.returnStack.length - 1];
+    if (dest === "porch" && top?.area === "porch") this.returnStack.pop();
+    this.entering = null;
+    this.beginFade(dest, arriveX, arriveY);
   }
 
-  private beginFade(area: AreaId, x: number): void {
+  private beginFade(area: AreaId, x: number, y: number | null): void {
     this.fadeMode = "out";
     this.pendingArea = area;
     this.pendingX = x;
+    this.pendingY = y;
   }
 
   private updateFade(dt: number): void {
     if (this.fadeMode === "out") {
       this.fade = Math.min(1, this.fade + FADE_SPEED * dt);
       if (this.fade >= 1 && this.pendingArea && this.pendingX !== null) {
-        this.loadArea(this.pendingArea, this.pendingX);
+        this.loadArea(this.pendingArea, this.pendingX, this.pendingY);
         this.fadeMode = "in";
       }
       return;
@@ -164,22 +224,30 @@ export class SideGame {
         this.fadeMode = "none";
         this.pendingArea = null;
         this.pendingX = null;
+        this.pendingY = null;
       }
     }
   }
 
-  private loadArea(id: AreaId, x: number): void {
+  private loadArea(id: AreaId, x: number, y: number | null): void {
     this.area = areaById(id);
     this.scene = this.sceneFor(id);
     this.player.x = clamp(x, this.area.minX, this.area.maxX);
-    this.player.y = this.feetY();
+    this.player.y = y ?? this.feetY();
     this.player.moving = false;
     this.player.anim = 0;
     this.snapCamera();
   }
 
+  private currentExit(): ExitZone | null {
+    if (this.area.kind === "tree") {
+      return this.player.y >= this.treeBottom() - 2 ? this.area.exits[0] : null;
+    }
+    return exitAt(this.area, this.player.x);
+  }
+
   private publishDebug(): void {
-    const exit = exitAt(this.area, this.player.x);
+    const exit = this.currentExit();
     window.__SIDE_STATE__ = {
       area: this.area.id,
       label: this.area.label,
@@ -192,7 +260,7 @@ export class SideGame {
       maxX: this.area.maxX,
       worldW: this.area.worldW,
       exit: exit?.id ?? null,
-      cue: exit ? "up" : this.area.canReturn ? "down" : null,
+      cue: exit ? exit.dir : this.area.canReturn ? "down" : null,
       fading: this.fadeMode !== "none" || this.entering !== null,
     };
   }
@@ -203,21 +271,31 @@ export class SideGame {
     const t = 1 - Math.exp(-10 * dt);
     this.cameraX += (target - this.cameraX) * t;
     this.cameraX = clamp(this.cameraX, 0, maxCam);
+
+    const worldH = this.area.worldH ?? VIEW_H;
+    const maxCamY = Math.max(0, worldH - VIEW_H);
+    const targetY = clamp(this.player.y - VIEW_H * 0.62, 0, maxCamY);
+    this.cameraY += (targetY - this.cameraY) * t;
+    this.cameraY = clamp(this.cameraY, 0, maxCamY);
   }
 
   private snapCamera(): void {
     const maxCam = Math.max(0, this.area.worldW - VIEW_W);
     this.cameraX = clamp(this.player.x - VIEW_W / 2, 0, maxCam);
+    const worldH = this.area.worldH ?? VIEW_H;
+    const maxCamY = Math.max(0, worldH - VIEW_H);
+    this.cameraY = clamp(this.player.y - VIEW_H * 0.62, 0, maxCamY);
   }
 
   private draw(): void {
     const ctx = this.ctx;
     const cam = this.cameraX;
+    const camY = this.cameraY;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
-    if (this.scene.indoor || this.area.kind === "porch") {
-      ctx.drawImage(this.scene.yard, -Math.round(cam), 0);
+    if (this.scene.indoor || this.area.kind === "porch" || this.area.kind === "tree" || this.area.kind === "yard" || this.area.kind === "garage" || this.area.kind === "room" || this.area.kind === "side") {
+      ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
     } else if (this.area.kind === "front") {
       const skyX = -Math.round(cam * 0.18);
       const farX = -Math.round(cam * 0.38);
@@ -227,10 +305,17 @@ export class SideGame {
       ctx.drawImage(this.scene.yard, worldX, 0);
       ctx.drawImage(this.scene.sidewalk, worldX, 0);
     } else {
-      ctx.drawImage(this.scene.yard, -Math.round(cam), 0);
+      ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
     }
 
-    drawStickDaniel(ctx, this.player.x - cam, this.player.y, this.player.facing, this.player.moving, this.player.anim);
+    drawStickDaniel(
+      ctx,
+      this.player.x - cam,
+      this.player.y - camY,
+      this.player.facing,
+      this.player.moving,
+      this.player.anim,
+    );
 
     if (this.area.kind === "front") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam * 1.18), 0);
@@ -238,7 +323,16 @@ export class SideGame {
       ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
     }
 
-    this.drawCue(ctx, cam);
+    if (this.area.kind !== "front" && this.area.kind !== "porch") {
+      ctx.font = "bold 14px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(12,16,10,0.55)";
+      ctx.fillRect(VIEW_W / 2 - 120, 8, 240, 20);
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText(this.area.label, VIEW_W / 2, 22);
+    }
+
+    this.drawCue(ctx, cam, camY);
 
     if (this.fade > 0) {
       ctx.fillStyle = `rgba(8,10,8,${this.fade})`;
@@ -246,21 +340,27 @@ export class SideGame {
     }
   }
 
-  private drawCue(ctx: CanvasRenderingContext2D, cam: number): void {
+  private drawCue(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
     if (this.fadeMode !== "none" || this.entering) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    if (exitAt(this.area, this.player.x)) {
-      drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "up");
+    const exit = this.currentExit();
+    if (exit) {
+      drawArrow(ctx, x, Math.round(this.player.y - camY - 52 + bob), exit.dir);
       return;
     }
     if (this.area.canReturn) {
-      drawArrow(ctx, x, Math.round(this.player.y - 52 + bob), "down");
+      drawArrow(ctx, x, Math.round(this.player.y - camY - 52 + bob), "down");
     }
   }
 
   private feetY(): number {
+    if (this.area.kind === "tree") return this.treeBottom();
     return this.area.feetY ?? WALK_Y + 2;
+  }
+
+  private treeBottom(): number {
+    return (this.area.worldH ?? VIEW_H) - 42;
   }
 
   private resize = (): void => {
