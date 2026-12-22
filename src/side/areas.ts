@@ -2,6 +2,8 @@ export type AreaId =
   | "front"
   | "porch"
   | "inside"
+  | "kitchen"
+  | "mudroom"
   | "left"
   | "right"
   | "backyard"
@@ -86,7 +88,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxX: 452,
     spawnX: 128,
     feetY: PORCH_FLOOR_Y,
-    exits: [{ id: "door", x: 108, w: 44, dest: "inside", destX: 80, dir: "up", mark: "door", label: "Front Door" }],
+    exits: [{ id: "door", x: 108, w: 44, dest: "inside", destX: 72, dir: "up", mark: "door", label: "Front Door" }],
     canReturn: true,
   },
   left: {
@@ -144,23 +146,53 @@ export const AREAS: Record<AreaId, AreaDef> = {
     spawnX: 120,
     exits: [
       { id: "yard", x: 56, w: 64, dest: "backyard", destX: 222, dir: "down", mark: "path", label: "Back Yard" },
-      { id: "door", x: 280, w: 56, dest: "inside", destX: 620, dir: "up", mark: "door", label: "Back Door" },
+      { id: "door", x: 280, w: 56, dest: "mudroom", destX: 330, dir: "up", mark: "door", label: "Back Door" },
     ],
     canReturn: false,
   },
   inside: {
     id: "inside",
-    label: "Main Floor",
+    label: "Living Room",
     kind: "inside",
     worldW: 720,
     minX: 36,
     maxX: 684,
-    spawnX: 80,
+    spawnX: 72,
     exits: [
-      { id: "front", x: 48, w: 64, dest: "porch", destX: 128, dir: "down", mark: "door", label: "Front Door" },
-      { id: "basement", x: 200, w: 64, dest: "basement", destX: 120, dir: "down", mark: "stairs", label: "Basement" },
-      { id: "upstairs", x: 400, w: 64, dest: "upstairs", destX: 120, dir: "up", mark: "stairs", label: "Upstairs" },
-      { id: "back", x: 590, w: 64, dest: "backporch", destX: 308, dir: "down", mark: "door", label: "Back Door" },
+      { id: "upstairs", x: 40, w: 70, dest: "upstairs", destX: 120, dir: "up", mark: "stairs", label: "Upstairs" },
+      { id: "porch", x: 40, w: 70, dest: "porch", destX: 128, dir: "down", mark: "stairs", label: "Front Porch" },
+      { id: "kitchen", x: 210, w: 64, dest: "kitchen", destX: 200, dir: "up", mark: "door", label: "Kitchen" },
+      { id: "dining", x: 560, w: 64, dest: "kitchen", destX: 710, dir: "up", mark: "door", label: "Dining Room" },
+    ],
+    canReturn: false,
+  },
+  kitchen: {
+    id: "kitchen",
+    label: "Kitchen",
+    kind: "inside",
+    worldW: 960,
+    minX: 36,
+    maxX: 924,
+    spawnX: 200,
+    exits: [
+      { id: "basement", x: 36, w: 56, dest: "basement", destX: 120, dir: "up", mark: "door", label: "Basement" },
+      { id: "living", x: 168, w: 64, dest: "inside", destX: 242, dir: "down", mark: "path", label: "Living Room" },
+      { id: "mudroom", x: 360, w: 56, dest: "mudroom", destX: 90, dir: "up", mark: "door", label: "Mudroom" },
+      { id: "dining", x: 680, w: 64, dest: "inside", destX: 592, dir: "down", mark: "path", label: "Living Room" },
+    ],
+    canReturn: false,
+  },
+  mudroom: {
+    id: "mudroom",
+    label: "Mudroom",
+    kind: "room",
+    worldW: 480,
+    minX: 36,
+    maxX: 444,
+    spawnX: 90,
+    exits: [
+      { id: "kitchen", x: 56, w: 64, dest: "kitchen", destX: 388, dir: "down", mark: "door", label: "Kitchen" },
+      { id: "porch", x: 300, w: 56, dest: "backporch", destX: 308, dir: "down", mark: "door", label: "Back Porch" },
     ],
     canReturn: false,
   },
@@ -172,7 +204,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     minX: 36,
     maxX: 444,
     spawnX: 120,
-    exits: [{ id: "stairs", x: 88, w: 64, dest: "inside", destX: 232, dir: "up", mark: "stairs", label: "Main Floor" }],
+    exits: [{ id: "door", x: 88, w: 64, dest: "kitchen", destX: 64, dir: "up", mark: "door", label: "Kitchen" }],
     canReturn: false,
   },
   upstairs: {
@@ -183,7 +215,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     minX: 36,
     maxX: 524,
     spawnX: 120,
-    exits: [{ id: "stairs", x: 88, w: 64, dest: "inside", destX: 432, dir: "down", mark: "stairs", label: "Main Floor" }],
+    exits: [{ id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, dir: "down", mark: "stairs", label: "Living Room" }],
     canReturn: false,
   },
   garage: {
@@ -230,8 +262,14 @@ export function areaById(id: AreaId): AreaDef {
 }
 
 export function exitAt(area: AreaDef, x: number): ExitZone | null {
-  for (const exit of area.exits) {
-    if (x >= exit.x && x <= exit.x + exit.w) return exit;
-  }
-  return null;
+  return exitsAt(area, x)[0] ?? null;
+}
+
+export function exitsAt(area: AreaDef, x: number): ExitZone[] {
+  return area.exits.filter((exit) => x >= exit.x && x <= exit.x + exit.w);
+}
+
+export function roomLabel(area: AreaDef, x: number): string {
+  if (area.id === "kitchen" && x >= area.worldW / 2) return "Dining Room";
+  return area.label;
 }

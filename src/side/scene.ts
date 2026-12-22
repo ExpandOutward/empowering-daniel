@@ -445,6 +445,21 @@ function buildForeground(worldW: number): HTMLCanvasElement {
   return canvas;
 }
 
+function paintClubhouseHatch(ctx: CanvasRenderingContext2D, x: number, floorY: number): void {
+  fill(ctx, SIDE.outline, x - 26, floorY - 2, 52, 28);
+  fill(ctx, SIDE.wallIn2, x - 22, floorY + 2, 44, 22);
+  fill(ctx, SIDE.trim, x - 28, floorY - 8, 10, 6);
+  fill(ctx, SIDE.trunk2, x - 12, floorY - 2, 4, 30);
+  fill(ctx, SIDE.trunk, x + 8, floorY - 2, 4, 30);
+  for (let y = floorY + 2; y < floorY + 26; y += 6) {
+    fill(ctx, SIDE.trunk, x - 12, y, 24, 3);
+  }
+  ctx.font = "bold 10px Trebuchet MS, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f4f0e4";
+  ctx.fillText("Garage", x, floorY - 72);
+}
+
 function paintExit(ctx: CanvasRenderingContext2D, exit: ExitZone, floorY: number): void {
   const x = exit.x + Math.floor(exit.w / 2);
   if (exit.mark === "door") {
@@ -553,8 +568,31 @@ function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
     fill(ctx, SIDE.trim, 310, 68, 4, 146);
   }
 
-  if (area.kind !== "tree") {
-    for (const exit of area.exits) paintExit(ctx, exit, floorY);
+  if (area.id === "kitchen") {
+    ctx.font = "bold 12px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f4f0e4";
+    ctx.fillText("Kitchen", area.worldW / 4, 58);
+    ctx.fillText("Dining Room", (area.worldW * 3) / 4, 58);
+    fill(ctx, SIDE.wallIn2, area.worldW / 2 - 2, 40, 4, 126);
+  }
+
+  if (area.id === "clubhouse") {
+    paintClubhouseHatch(ctx, 240, floorY);
+  } else if (area.kind !== "tree") {
+    const drawn = new Set<string>();
+    for (const exit of area.exits) {
+      const key = `${exit.x}:${exit.w}:${exit.mark}`;
+      if (drawn.has(key)) continue;
+      drawn.add(key);
+      paintExit(ctx, exit, floorY);
+    }
+    if (area.id === "inside") {
+      ctx.font = "bold 10px Trebuchet MS, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText("Front Porch", 75, floorY - 114);
+    }
   } else {
     ctx.font = "bold 10px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
