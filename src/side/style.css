@@ -74,16 +74,13 @@ body {
   display: none;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 8px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
+  gap: 12px;
+  padding: 8px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
   z-index: 4;
 }
 
 #walk-pad button {
-  flex: 1;
-  max-width: 180px;
-  height: 76px;
   border: 3px solid var(--pad-border);
   background: var(--pad);
   color: #e8f0d8;
@@ -91,6 +88,23 @@ body {
   line-height: 1;
   border-radius: 14px;
   touch-action: none;
+}
+
+#walk-pad > button {
+  flex: 1;
+  max-width: 132px;
+  height: 84px;
+}
+
+#walk-vert {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#walk-vert button {
+  width: 84px;
+  height: 64px;
 }
 
 #walk-pad button.active {
@@ -128,9 +142,27 @@ body {
     pointer-events: none;
   }
 
-  #walk-pad button {
+  #walk-pad button,
+  #walk-vert {
     pointer-events: auto;
-    max-width: 120px;
+  }
+
+  #walk-pad > button {
+    max-width: 108px;
     height: 72px;
+  }
+
+  #walk-vert {
+    position: absolute;
+    left: 50%;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  #walk-vert button {
+    width: 68px;
+    height: 56px;
   }
 }
