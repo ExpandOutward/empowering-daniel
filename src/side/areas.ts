@@ -12,10 +12,14 @@ export type AreaId =
   | "clubhouse"
   | "tree"
   | "basement"
-  | "upstairs";
+  | "upstairs"
+  | "bedroom"
+  | "bathroom"
+  | "saferoom"
+  | "safecloset";
 
 export type ExitDir = "up" | "down";
-export type ExitMark = "door" | "stairs" | "ladder" | "path" | "tree";
+export type ExitMark = "door" | "stairs" | "ladder" | "path" | "tree" | "mat";
 
 export interface ExitZone {
   id: string;
@@ -209,13 +213,65 @@ export const AREAS: Record<AreaId, AreaDef> = {
   },
   upstairs: {
     id: "upstairs",
-    label: "Upstairs and Safe Room",
+    label: "Upstairs",
     kind: "room",
-    worldW: 560,
+    worldW: 840,
     minX: 36,
-    maxX: 524,
+    maxX: 804,
     spawnX: 120,
-    exits: [{ id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, dir: "down", mark: "stairs", label: "Living Room" }],
+    exits: [
+      { id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, dir: "down", mark: "stairs", label: "Living Room" },
+      { id: "bedroom", x: 250, w: 64, dest: "bedroom", destX: 120, dir: "down", mark: "mat", label: "Bedroom" },
+      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 120, dir: "up", mark: "door", label: "Safe Room" },
+      { id: "bathroom", x: 680, w: 56, dest: "bathroom", destX: 120, dir: "up", mark: "door", label: "Bathroom" },
+    ],
+    canReturn: false,
+  },
+  bedroom: {
+    id: "bedroom",
+    label: "Bedroom",
+    kind: "room",
+    worldW: 480,
+    minX: 36,
+    maxX: 444,
+    spawnX: 120,
+    exits: [{ id: "hall", x: 88, w: 64, dest: "upstairs", destX: 282, dir: "up", mark: "mat", label: "Upstairs" }],
+    canReturn: false,
+  },
+  bathroom: {
+    id: "bathroom",
+    label: "Bathroom",
+    kind: "room",
+    worldW: 480,
+    minX: 36,
+    maxX: 444,
+    spawnX: 120,
+    exits: [{ id: "hall", x: 88, w: 64, dest: "upstairs", destX: 708, dir: "down", mark: "door", label: "Upstairs" }],
+    canReturn: false,
+  },
+  saferoom: {
+    id: "saferoom",
+    label: "Safe Room",
+    kind: "room",
+    worldW: 840,
+    minX: 36,
+    maxX: 804,
+    spawnX: 120,
+    exits: [
+      { id: "hall", x: 88, w: 64, dest: "upstairs", destX: 488, dir: "down", mark: "door", label: "Upstairs" },
+      { id: "small", x: 680, w: 56, dest: "safecloset", destX: 124, dir: "up", mark: "door", label: "Small Room" },
+    ],
+    canReturn: false,
+  },
+  safecloset: {
+    id: "safecloset",
+    label: "Safe Room",
+    kind: "room",
+    worldW: 480,
+    minX: 88,
+    maxX: 392,
+    spawnX: 120,
+    exits: [{ id: "large", x: 96, w: 56, dest: "saferoom", destX: 708, dir: "down", mark: "door", label: "Safe Room" }],
     canReturn: false,
   },
   garage: {
@@ -271,5 +327,6 @@ export function exitsAt(area: AreaDef, x: number): ExitZone[] {
 
 export function roomLabel(area: AreaDef, x: number): string {
   if (area.id === "kitchen" && x >= area.worldW / 2) return "Dining Room";
+  if (area.id === "safecloset") return "Safe Room, Small Room";
   return area.label;
 }
