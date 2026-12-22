@@ -18,23 +18,25 @@ export interface Rect {
 export const LAYOUT = {
   hedge: 32,
   leftGap: { y: 228, h: 56 },
-  driveGap: { y: 36, h: 88 },
+  driveGap: { y: 252, h: 96 },
   house: { x: 186, y: 116, w: 294, h: 238 },
   porch: { x: 96, y: 141, w: 90, h: 188 },
+  porchSteps: { x: 108, y: 118, w: 40, h: 24 },
   bumpOut: { x: 480, y: 116, w: 76, h: 92 },
   backPorch: { x: 480, y: 208, w: 98, h: 76 },
   steps: { x: 480, y: 284, w: 98, h: 36 },
-  garage: { x: 648, y: 240, w: 84, h: 92 },
-  driveway: { x: 636, y: 32, w: 132, h: 208 },
+  garage: { x: 640, y: 348, w: 96, h: 100 },
+  driveway: { x: 612, y: 252, w: 156, h: 96 },
+  street: { x: 748, y: 0, w: 20, h: 512 },
   sidewalkLeft: { x: 0, y: 236, w: 96, h: 32 },
   sidewalkWrapN: { x: 64, y: 72, w: 546, h: 32 },
   sidewalkWrapW: { x: 64, y: 72, w: 32, h: 164 },
-  sidewalkWrapE: { x: 578, y: 72, w: 32, h: 244 },
-  sidewalkToGarage: { x: 610, y: 268, w: 38, h: 48 },
+  sidewalkWrapE: { x: 578, y: 72, w: 32, h: 328 },
+  sidewalkToGarage: { x: 610, y: 368, w: 30, h: 36 },
   bushTL: { x: 40, y: 40, w: 28, h: 24 },
   bushBL: { x: 40, y: 448, w: 28, h: 24 },
   mailbox: { x: 44, y: 214, w: 16, h: 16 },
-  tree: { x: 568, y: 408, w: 28, h: 28 },
+  tree: { x: 500, y: 416, w: 28, h: 28 },
   spawn: { x: 52, y: 252 },
 } as const;
 
@@ -44,24 +46,26 @@ export interface World {
   spawn: { x: number; y: number };
 }
 
-function fillTrapezoidPorch(ctx: CanvasRenderingContext2D, tile: HTMLCanvasElement): void {
+function fillFrontPorch(ctx: CanvasRenderingContext2D, tile: HTMLCanvasElement): void {
   const p = LAYOUT.porch;
-  for (let y = p.y; y < p.y + p.h; y++) {
-    const t = (y - p.y) / p.h;
-    const inset = Math.round(Math.abs(t - 0.5) * 39);
-    const x = p.x + inset;
-    const w = p.w - inset;
-    drawTiled(ctx, tile, x, y, w, 1);
+  drawTiled(ctx, tile, p.x, p.y, p.w, p.h);
+  // Skirt and railing along the west edge, leaving the north steps open.
+  fill(ctx, PAL.post2, p.x, p.y + 36, 4, p.h - 36);
+  fill(ctx, PAL.post, p.x + 1, p.y + 38, 2, p.h - 40);
+  for (let y = p.y + 42; y < p.y + p.h - 6; y += 6) {
+    fill(ctx, PAL.post, p.x + 4, y, 8, 2);
   }
-  ctx.strokeStyle = rgb(PAL.trim);
-  ctx.beginPath();
-  ctx.moveTo(p.x + 20.5, p.y + 0.5);
-  ctx.lineTo(p.x + p.w - 0.5, p.y + 0.5);
-  ctx.lineTo(p.x + p.w - 0.5, p.y + p.h - 0.5);
-  ctx.lineTo(p.x + 20.5, p.y + p.h - 0.5);
-  ctx.lineTo(p.x + 0.5, p.y + p.h / 2);
-  ctx.closePath();
-  ctx.stroke();
+  fill(ctx, PAL.post2, p.x, p.y + p.h - 4, p.w, 4);
+}
+
+function paintPadTimber(ctx: CanvasRenderingContext2D): void {
+  const d = LAYOUT.driveway;
+  fill(ctx, PAL.timber2, d.x, d.y, d.w, 4);
+  fill(ctx, PAL.timber, d.x, d.y + 1, d.w, 2);
+  fill(ctx, PAL.timber2, d.x, d.y + d.h - 4, d.w, 4);
+  fill(ctx, PAL.timber, d.x, d.y + d.h - 3, d.w, 2);
+  fill(ctx, PAL.timber2, d.x, d.y, 4, d.h);
+  fill(ctx, PAL.timber, d.x + 1, d.y, 2, d.h);
 }
 
 function paintHedges(ctx: CanvasRenderingContext2D, tile: HTMLCanvasElement): void {
@@ -90,10 +94,13 @@ export function buildWorld(sprites: SpriteBank): World {
 
   drawTiled(ctx, sprites.grass, 0, 0, WORLD_W, WORLD_H);
 
+  drawTiled(ctx, sprites.street, LAYOUT.street.x, LAYOUT.street.y, LAYOUT.street.w, LAYOUT.street.h);
+
   const d = LAYOUT.driveway;
-  drawTiled(ctx, sprites.driveway, d.x, d.y, d.w, d.h);
-  // Driveway through the upper-right hedge opening
-  drawTiled(ctx, sprites.driveway, WORLD_W - LAYOUT.hedge, LAYOUT.driveGap.y, LAYOUT.hedge, LAYOUT.driveGap.h);
+  drawTiled(ctx, sprites.gravel, d.x, d.y, d.w, d.h);
+  paintPadTimber(ctx);
+  // Gravel pad through the right hedge opening onto the back street
+  drawTiled(ctx, sprites.gravel, WORLD_W - LAYOUT.hedge, LAYOUT.driveGap.y, LAYOUT.hedge, LAYOUT.driveGap.h);
 
   const walks: Rect[] = [
     LAYOUT.sidewalkLeft,
@@ -107,21 +114,33 @@ export function buildWorld(sprites: SpriteBank): World {
   }
   drawTiled(ctx, sprites.sidewalk, 0, LAYOUT.leftGap.y + 8, LAYOUT.hedge, 32);
 
-  fillTrapezoidPorch(ctx, sprites.porch);
+  fillFrontPorch(ctx, sprites.porch);
+  drawTiled(ctx, sprites.steps, LAYOUT.porchSteps.x, LAYOUT.porchSteps.y, LAYOUT.porchSteps.w, LAYOUT.porchSteps.h);
+  fill(ctx, PAL.post, LAYOUT.porch.x + 6, LAYOUT.porch.y + 4, 5, 8);
+  fill(ctx, PAL.post, LAYOUT.porch.x + LAYOUT.porch.w - 12, LAYOUT.porch.y + 4, 5, 8);
+  fill(ctx, PAL.post, LAYOUT.porch.x + 6, LAYOUT.porch.y + LAYOUT.porch.h - 14, 5, 8);
+  fill(ctx, PAL.post, LAYOUT.porch.x + LAYOUT.porch.w - 12, LAYOUT.porch.y + LAYOUT.porch.h - 14, 5, 8);
   drawTiled(ctx, sprites.porch, LAYOUT.backPorch.x, LAYOUT.backPorch.y, LAYOUT.backPorch.w, LAYOUT.backPorch.h);
+  fill(ctx, PAL.post2, LAYOUT.backPorch.x + LAYOUT.backPorch.w - 4, LAYOUT.backPorch.y, 4, LAYOUT.backPorch.h);
+  for (let y = LAYOUT.backPorch.y + 6; y < LAYOUT.backPorch.y + LAYOUT.backPorch.h - 4; y += 6) {
+    fill(ctx, PAL.post, LAYOUT.backPorch.x + LAYOUT.backPorch.w - 10, y, 8, 2);
+  }
   drawTiled(ctx, sprites.steps, LAYOUT.steps.x, LAYOUT.steps.y, LAYOUT.steps.w, LAYOUT.steps.h);
+  fill(ctx, PAL.post2, LAYOUT.steps.x, LAYOUT.steps.y, 3, LAYOUT.steps.h);
+  fill(ctx, PAL.post2, LAYOUT.steps.x + LAYOUT.steps.w - 3, LAYOUT.steps.y, 3, LAYOUT.steps.h);
 
   paintHedges(ctx, sprites.hedge);
   // Re-cut openings after hedge paint so paths stay clear
   drawTiled(ctx, sprites.sidewalk, 0, LAYOUT.sidewalkLeft.y, LAYOUT.hedge + 4, LAYOUT.sidewalkLeft.h);
   drawTiled(
     ctx,
-    sprites.driveway,
+    sprites.gravel,
     WORLD_W - LAYOUT.hedge - 4,
     LAYOUT.driveGap.y,
     LAYOUT.hedge + 4,
     LAYOUT.driveGap.h,
   );
+  drawTiled(ctx, sprites.street, LAYOUT.street.x, LAYOUT.driveGap.y, LAYOUT.street.w, LAYOUT.driveGap.h);
 
   // Soft shadows under buildings
   ctx.fillStyle = "rgba(20,36,16,0.28)";
@@ -166,18 +185,23 @@ export function drawWorldObjects(
   ctx.drawImage(sprites.house, LAYOUT.house.x - cameraX, LAYOUT.house.y - cameraY);
   ctx.drawImage(sprites.bumpOut, LAYOUT.bumpOut.x - cameraX, LAYOUT.bumpOut.y - cameraY);
 
-  // Front door marker on the porch, facing the sidewalk
-  const doorX = LAYOUT.house.x - cameraX - 3;
-  const doorY = LAYOUT.house.y - cameraY + 104;
-  fill(ctx, PAL.door2, doorX, doorY, 8, 36);
-  fill(ctx, PAL.door, doorX + 1, doorY + 3, 6, 30);
-  px(ctx, PAL.roof4, doorX + 5, doorY + 17);
+  // Porch roof sits over the covered porch but leaves the north steps and door readable.
+  ctx.drawImage(sprites.porchRoof, LAYOUT.porch.x + 10 - cameraX, LAYOUT.porch.y + 40 - cameraY);
 
-  // Back porch door on the east face of the bump-out / porch
-  const backX = LAYOUT.bumpOut.x - cameraX + LAYOUT.bumpOut.w - 8;
-  const backY = LAYOUT.backPorch.y - cameraY + 17;
-  fill(ctx, PAL.door2, backX, backY, 8, 34);
-  fill(ctx, PAL.door, backX + 1, backY + 3, 6, 28);
+  // Front door at the north end of the porch, facing the steps
+  const doorX = LAYOUT.house.x - cameraX - 4;
+  const doorY = LAYOUT.house.y - cameraY + 34;
+  fill(ctx, PAL.trim, doorX - 1, doorY - 2, 12, 42);
+  fill(ctx, PAL.door2, doorX, doorY, 10, 38);
+  fill(ctx, PAL.door, doorX + 2, doorY + 3, 6, 32);
+  px(ctx, PAL.roof4, doorX + 7, doorY + 18);
+
+  // Back deck door on the east face, kept clear of the bay awning
+  const backX = LAYOUT.backPorch.x - cameraX + LAYOUT.backPorch.w - 12;
+  const backY = LAYOUT.backPorch.y - cameraY + 16;
+  fill(ctx, PAL.trim, backX - 1, backY - 2, 12, 40);
+  fill(ctx, PAL.door2, backX, backY, 10, 36);
+  fill(ctx, PAL.door, backX + 2, backY + 3, 6, 30);
 
   ctx.drawImage(sprites.garage, LAYOUT.garage.x - cameraX, LAYOUT.garage.y - cameraY);
   ctx.drawImage(sprites.bush, LAYOUT.bushTL.x - cameraX, LAYOUT.bushTL.y - cameraY);

@@ -222,10 +222,13 @@ export interface SpriteBank {
   hedge: HTMLCanvasElement;
   sidewalk: HTMLCanvasElement;
   driveway: HTMLCanvasElement;
+  gravel: HTMLCanvasElement;
+  street: HTMLCanvasElement;
   porch: HTMLCanvasElement;
   steps: HTMLCanvasElement;
   house: HTMLCanvasElement;
   bumpOut: HTMLCanvasElement;
+  porchRoof: HTMLCanvasElement;
   garage: HTMLCanvasElement;
   bush: HTMLCanvasElement;
   mailbox: HTMLCanvasElement;
@@ -291,15 +294,33 @@ function tileSidewalk(): HTMLCanvasElement {
 }
 
 function tileDriveway(): HTMLCanvasElement {
+  return tileGravel();
+}
+
+function tileGravel(): HTMLCanvasElement {
   const canvas = makeCanvas(16, 16);
   const ctx = ctx2d(canvas);
-  fill(ctx, PAL.drive0, 0, 0, 16, 16);
+  fill(ctx, PAL.gravel0, 0, 0, 16, 16);
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {
       const n = hash2(x, y, 33);
-      if (n > 0.86) px(ctx, PAL.drive2, x, y);
-      else if (n < 0.14) px(ctx, PAL.drive1, x, y);
-      else if (n < 0.2) px(ctx, PAL.drive3, x, y);
+      if (n > 0.86) px(ctx, PAL.gravel2, x, y);
+      else if (n < 0.14) px(ctx, PAL.gravel1, x, y);
+      else if (n < 0.22) px(ctx, PAL.gravel3, x, y);
+    }
+  }
+  return canvas;
+}
+
+function tileStreet(): HTMLCanvasElement {
+  const canvas = makeCanvas(16, 16);
+  const ctx = ctx2d(canvas);
+  fill(ctx, PAL.street0, 0, 0, 16, 16);
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const n = hash2(x, y, 41);
+      if (n > 0.88) px(ctx, PAL.street2, x, y);
+      else if (n < 0.12) px(ctx, PAL.street1, x, y);
     }
   }
   return canvas;
@@ -312,7 +333,7 @@ function tilePorch(): HTMLCanvasElement {
     const plank = y % 4 === 0 ? PAL.porch1 : y % 4 === 1 ? PAL.porch2 : PAL.porch0;
     fill(ctx, plank, 0, y, 16, 1);
   }
-  fill(ctx, PAL.trim, 0, 0, 16, 1);
+  fill(ctx, PAL.post2, 0, 0, 16, 1);
   return canvas;
 }
 
@@ -321,9 +342,9 @@ function tileSteps(): HTMLCanvasElement {
   const ctx = ctx2d(canvas);
   fill(ctx, PAL.step0, 0, 0, 16, 16);
   fill(ctx, PAL.step1, 0, 0, 16, 2);
-  fill(ctx, PAL.walk2, 0, 5, 16, 1);
+  fill(ctx, PAL.porch2, 0, 5, 16, 1);
   fill(ctx, PAL.step1, 0, 8, 16, 2);
-  fill(ctx, PAL.walk2, 0, 13, 16, 1);
+  fill(ctx, PAL.porch2, 0, 13, 16, 1);
   return canvas;
 }
 
@@ -405,49 +426,119 @@ function line(
   }
 }
 
+function drawGableRoof(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  const ridgeY = y + Math.floor(h / 2);
+  for (let py = 0; py < h; py++) {
+    const gy = y + py;
+    const north = gy < ridgeY;
+    for (let px_ = 0; px_ < w; px_++) {
+      const gx = x + px_;
+      const n = hash2(gx, gy, 7);
+      let color: RGB = north ? PAL.roof1 : PAL.roof0;
+      if (n > 0.9) color = PAL.roof2;
+      else if (n < 0.08) color = PAL.roof3;
+      px(ctx, color, gx, gy);
+    }
+  }
+  fill(ctx, PAL.roof4, x, ridgeY, w, 2);
+  fill(ctx, PAL.roof3, x, y, w, 2);
+  fill(ctx, PAL.roof3, x, y + h - 2, w, 2);
+  ctx.strokeStyle = `rgb(${PAL.outline[0]},${PAL.outline[1]},${PAL.outline[2]})`;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+
+function drawGableEnd(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  pointLeft: boolean,
+): void {
+  const mid = y + Math.floor(h / 2);
+  for (let py = 0; py < h; py++) {
+    const gy = y + py;
+    const t = Math.abs(gy - mid) / (h / 2);
+    const span = Math.max(2, Math.round((1 - t) * w));
+    if (pointLeft) fill(ctx, PAL.gable, x, gy, span, 1);
+    else fill(ctx, PAL.gable, x + w - span, gy, span, 1);
+  }
+  const winX = pointLeft ? x + 8 : x + w - 28;
+  drawWindow(ctx, winX, mid - 20, 10, 14);
+  drawWindow(ctx, winX + 12, mid - 20, 10, 14);
+  ctx.strokeStyle = `rgb(${PAL.trim[0]},${PAL.trim[1]},${PAL.trim[2]})`;
+  ctx.beginPath();
+  if (pointLeft) {
+    ctx.moveTo(x + w - 0.5, y + 0.5);
+    ctx.lineTo(x + 0.5, mid + 0.5);
+    ctx.lineTo(x + w - 0.5, y + h - 0.5);
+  } else {
+    ctx.moveTo(x + 0.5, y + 0.5);
+    ctx.lineTo(x + w - 0.5, mid + 0.5);
+    ctx.lineTo(x + 0.5, y + h - 0.5);
+  }
+  ctx.stroke();
+}
+
+function drawSiding(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  for (let py = 0; py < h; py++) {
+    const color = py % 4 === 0 ? PAL.wall1 : py % 4 === 1 ? PAL.wall2 : PAL.wall0;
+    fill(ctx, color, x, y + py, w, 1);
+  }
+}
+
 function drawHouse(): HTMLCanvasElement {
   const w = 294;
   const h = 238;
   const canvas = makeCanvas(w, h);
   const ctx = ctx2d(canvas);
 
-  fill(ctx, PAL.wall1, 0, 0, w, h);
-  drawHippedRoof(ctx, 6, 6, w - 12, h - 28, {
-    n: PAL.roof2,
-    s: PAL.roof1,
-    e: PAL.roof0,
-    w: PAL.roof3,
-    ridge: PAL.roof4,
-    hip: PAL.roof3,
-  });
+  drawSiding(ctx, 0, 0, w, h);
+  drawGableRoof(ctx, 34, 10, w - 68, h - 40);
+  drawGableEnd(ctx, 2, 16, 40, h - 52, true);
+  drawGableEnd(ctx, w - 42, 16, 40, h - 52, false);
 
-  // South wall band
-  fill(ctx, PAL.wall0, 3, h - 25, w - 6, 22);
-  fill(ctx, PAL.wall1, 3, h - 25, w - 6, 3);
-  fill(ctx, PAL.trim, 3, h - 4, w - 6, 3);
+  // South wall band with white trim
+  drawSiding(ctx, 4, h - 28, w - 8, 24);
+  fill(ctx, PAL.trim, 4, h - 28, w - 8, 2);
+  fill(ctx, PAL.trim, 4, h - 4, w - 8, 3);
+  drawWindow(ctx, 52, h - 24, 18, 14);
+  drawWindow(ctx, 138, h - 24, 18, 14);
+  drawWindow(ctx, 224, h - 24, 18, 14);
 
-  // Windows on south wall
-  drawWindow(ctx, 39, h - 21);
-  drawWindow(ctx, 134, h - 21);
-  drawWindow(ctx, 230, h - 21);
-
-  // West wall sliver + front door under the porch
-  fill(ctx, PAL.wall2, 0, 11, 8, h - 22);
-  fill(ctx, PAL.door2, 1, 104, 7, 39);
-  fill(ctx, PAL.door, 2, 107, 5, 33);
-  px(ctx, PAL.roof4, 5, 123);
-
-  // East wall sliver
-  fill(ctx, PAL.wall1, w - 8, 11, 8, h - 22);
+  // West face: front door toward the north porch steps, window toward the south
+  fill(ctx, PAL.trim, 0, 32, 8, 46);
+  fill(ctx, PAL.door2, 1, 34, 6, 42);
+  fill(ctx, PAL.door, 2, 36, 4, 38);
+  px(ctx, PAL.roof4, 5, 54);
+  drawWindow(ctx, 8, h - 78, 16, 18);
 
   return canvas;
 }
 
-function drawWindow(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  fill(ctx, PAL.trim, x, y, 20, 14);
-  fill(ctx, PAL.window2, x + 1, y + 1, 18, 12);
-  fill(ctx, PAL.window, x + 3, y + 3, 14, 8);
-  fill(ctx, PAL.white, x + 4, y + 4, 4, 3);
+function drawWindow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w = 20,
+  h = 14,
+): void {
+  fill(ctx, PAL.trim, x, y, w, h);
+  fill(ctx, PAL.window2, x + 1, y + 1, w - 2, h - 2);
+  fill(ctx, PAL.window, x + 2, y + 2, w - 4, h - 4);
+  fill(ctx, PAL.white, x + 3, y + 3, Math.max(2, Math.floor(w / 4)), 2);
 }
 
 function drawBumpOut(): HTMLCanvasElement {
@@ -455,43 +546,83 @@ function drawBumpOut(): HTMLCanvasElement {
   const h = 92;
   const canvas = makeCanvas(w, h);
   const ctx = ctx2d(canvas);
-  fill(ctx, PAL.wall1, 0, 0, w, h);
-  drawHippedRoof(ctx, 3, 3, w - 6, h - 20, {
-    n: PAL.roof2,
-    s: PAL.roof0,
-    e: PAL.roof1,
-    w: PAL.roof3,
-    ridge: PAL.roof4,
-    hip: PAL.roof3,
-  });
-  fill(ctx, PAL.wall0, 2, h - 17, w - 4, 15);
-  fill(ctx, PAL.trim, 2, h - 3, w - 4, 3);
-  drawWindow(ctx, 28, h - 16);
+  drawSiding(ctx, 0, 0, w, h);
+  fill(ctx, PAL.trim, 0, 0, w, 3);
+  fill(ctx, PAL.trim, 0, h - 3, w, 3);
+  fill(ctx, PAL.trim, 0, 0, 3, h);
+  fill(ctx, PAL.trim, w - 3, 0, 3, h);
+
+  // Bay of three windows
+  drawWindow(ctx, 8, 28, 18, 28);
+  drawWindow(ctx, 29, 26, 18, 32);
+  drawWindow(ctx, 50, 28, 18, 28);
+
+  // Small maroon standing-seam awning
+  fill(ctx, PAL.awning1, 4, 10, w - 8, 16);
+  fill(ctx, PAL.awning0, 4, 12, w - 8, 12);
+  for (let x = 8; x < w - 8; x += 6) {
+    fill(ctx, PAL.awning2, x, 12, 1, 12);
+  }
+  fill(ctx, PAL.awning1, 4, 24, w - 8, 3);
+  return canvas;
+}
+
+function drawPorchRoof(): HTMLCanvasElement {
+  const w = 72;
+  const h = 78;
+  const canvas = makeCanvas(w, h);
+  const ctx = ctx2d(canvas);
+  // Smaller gable layered in front of the main white gable; north steps stay open.
+  drawGableRoof(ctx, 6, 10, w - 12, h - 28);
+  for (let py = 0; py < 22; py++) {
+    const span = Math.max(2, Math.round((py / 22) * 20));
+    fill(ctx, PAL.gable, 4, 8 + py, span, 1);
+  }
+  fill(ctx, PAL.trim, 4, 28, w - 8, 3);
+  fill(ctx, PAL.post, 8, 32, 5, h - 36);
+  fill(ctx, PAL.post, w - 14, 32, 5, h - 36);
+  fill(ctx, PAL.post2, 8, 32, 2, h - 36);
+  fill(ctx, PAL.trim, 4, h - 6, w - 8, 3);
   return canvas;
 }
 
 function drawGarage(): HTMLCanvasElement {
-  const w = 84;
-  const h = 92;
+  const w = 96;
+  const h = 100;
   const canvas = makeCanvas(w, h);
   const ctx = ctx2d(canvas);
-  fill(ctx, PAL.wall1, 0, 0, w, h);
-  drawHippedRoof(ctx, 3, 3, w - 6, h - 18, {
-    n: PAL.roof2,
+  fill(ctx, PAL.garageWall, 0, 0, w, h);
+  fill(ctx, PAL.garageWall2, 0, h - 18, w, 18);
+  drawHippedRoof(ctx, 4, 4, w - 8, h - 28, {
+    n: PAL.garage2,
     s: PAL.garage0,
-    e: PAL.roof0,
-    w: PAL.roof3,
-    ridge: PAL.roof4,
-    hip: PAL.roof3,
+    e: PAL.garage1,
+    w: PAL.garage1,
+    ridge: PAL.garage2,
+    hip: PAL.garage1,
   });
-  fill(ctx, PAL.wall0, 2, h - 16, w - 4, 14);
-  // Garage door faces left
-  fill(ctx, PAL.trim, 0, 28, 8, 48);
-  fill(ctx, PAL.garageDoor2, 1, 30, 6, 44);
-  fill(ctx, PAL.garageDoor, 2, 32, 4, 40);
-  for (let y = 36; y < 70; y += 6) {
-    fill(ctx, PAL.garageDoor2, 2, y, 4, 1);
+  // Standing seams on the metal hip roof
+  for (let x = 10; x < w - 10; x += 7) {
+    fill(ctx, PAL.garage1, x, 8, 1, h - 36);
   }
+  fill(ctx, PAL.trim, 2, h - 16, w - 4, 2);
+
+  // White panelled overhead door faces right toward the back street
+  fill(ctx, PAL.garageWall, w - 22, 22, 22, 62);
+  fill(ctx, PAL.trim, w - 20, 24, 18, 56);
+  fill(ctx, PAL.garageDoor, w - 18, 26, 16, 52);
+  for (let y = 32; y < 74; y += 8) {
+    fill(ctx, PAL.garageDoor2, w - 18, y, 16, 1);
+  }
+  for (let x = w - 14; x < w - 4; x += 5) {
+    fill(ctx, PAL.garageDoor2, x, 26, 1, 52);
+  }
+
+  // Side man door faces left toward the yard sidewalk
+  fill(ctx, PAL.trim, 0, 20, 10, 36);
+  fill(ctx, PAL.door2, 1, 22, 8, 32);
+  fill(ctx, PAL.door, 2, 24, 6, 28);
+  px(ctx, PAL.roof4, 6, 38);
   return canvas;
 }
 
@@ -603,10 +734,13 @@ export function buildSprites(): SpriteBank {
     hedge: tileHedge(),
     sidewalk: tileSidewalk(),
     driveway: tileDriveway(),
+    gravel: tileGravel(),
+    street: tileStreet(),
     porch: tilePorch(),
     steps: tileSteps(),
     house: drawHouse(),
     bumpOut: drawBumpOut(),
+    porchRoof: drawPorchRoof(),
     garage: drawGarage(),
     bush: drawBush(),
     mailbox: drawMailbox(),
