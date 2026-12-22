@@ -482,6 +482,9 @@ function paintExit(ctx: CanvasRenderingContext2D, exit: ExitZone, floorY: number
     for (let y = floorY - 94; y < floorY - 6; y += 10) {
       fill(ctx, SIDE.trunk, x - 10, y, 20, 3);
     }
+  } else if (exit.mark === "mat") {
+    fill(ctx, SIDE.post2, x - 22, floorY - 8, 44, 8);
+    fill(ctx, SIDE.post, x - 18, floorY - 6, 36, 4);
   } else if (exit.mark === "tree") {
     fill(ctx, SIDE.trunk2, x - 8, floorY - 70, 16, 70);
     fill(ctx, SIDE.trunk, x - 4, floorY - 70, 6, 70);
@@ -541,16 +544,23 @@ function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
       hline(ctx, color, 0, y, area.worldW);
     }
     fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
-    if (area.id === "upstairs") {
-      fill(ctx, SIDE.wallIn2, 300, 78, 150, 88);
-      fill(ctx, SIDE.trim, 300, 78, 150, 3);
-      fill(ctx, SIDE.trim, 300, 78, 3, 88);
-      fill(ctx, SIDE.trim, 447, 78, 3, 88);
-      fill(ctx, SIDE.door, 318, 124, 22, 42);
-      ctx.font = "bold 12px Trebuchet MS, sans-serif";
+    if (area.id === "safecloset") {
+      fill(ctx, SIDE.wallIn2, 0, 40, 72, 128);
+      fill(ctx, SIDE.wallIn2, area.worldW - 72, 40, 72, 128);
+      fill(ctx, SIDE.outline, 70, 40, 3, 128);
+      fill(ctx, SIDE.outline, area.worldW - 73, 40, 3, 128);
+    }
+    if (area.id === "saferoom" || area.id === "safecloset") {
+      const closetX = area.id === "saferoom" ? 360 : 250;
+      fill(ctx, SIDE.trim, closetX, 92, 54, 74);
+      fill(ctx, SIDE.door2, closetX + 3, 96, 22, 66);
+      fill(ctx, SIDE.door, closetX + 27, 96, 22, 66);
+      px(ctx, SIDE.white, closetX + 20, 128);
+      px(ctx, SIDE.white, closetX + 32, 128);
+      ctx.font = "bold 10px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = "#f4f0e4";
-      ctx.fillText("Safe Room", 375, 108);
+      ctx.fillText("Closet", closetX + 27, 84);
     }
   } else if (area.kind === "yard") {
     fill(ctx, SIDE.sky1, 0, 0, area.worldW, 150);
