@@ -1,0 +1,16 @@
+{
+  "name": "empowering-daniel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Empowering Daniel — a 16-bit top-down browser game from Empowering David.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}
