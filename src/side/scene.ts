@@ -1,5 +1,6 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
 import { AREAS, HOUSE, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "./areas";
+import { buildSmallSafeRoom } from "./smallRoom";
 import { SIDE } from "./palette";
 
 export const VIEW_W = 480;
@@ -544,14 +545,8 @@ function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
       hline(ctx, color, 0, y, area.worldW);
     }
     fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
-    if (area.id === "safecloset") {
-      fill(ctx, SIDE.wallIn2, 0, 40, 72, 128);
-      fill(ctx, SIDE.wallIn2, area.worldW - 72, 40, 72, 128);
-      fill(ctx, SIDE.outline, 70, 40, 3, 128);
-      fill(ctx, SIDE.outline, area.worldW - 73, 40, 3, 128);
-    }
-    if (area.id === "saferoom" || area.id === "safecloset") {
-      const closetX = area.id === "saferoom" ? 360 : 250;
+    if (area.id === "saferoom") {
+      const closetX = 360;
       fill(ctx, SIDE.trim, closetX, 92, 54, 74);
       fill(ctx, SIDE.door2, closetX + 3, 96, 22, 66);
       fill(ctx, SIDE.door, closetX + 27, 96, 22, 66);
@@ -738,6 +733,16 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       indoor: false,
     };
   }
+  if (area.kind === "room3d") {
+    return {
+      sky: emptyLayer(VIEW_W + 240),
+      farTrees: emptyLayer(VIEW_W + 360),
+      yard: buildSmallSafeRoom(),
+      sidewalk: emptyLayer(area.worldW),
+      foreground: emptyLayer(area.worldW),
+      indoor: true,
+    };
+  }
   const worldH = area.worldH ?? VIEW_H;
   return {
     sky: emptyLayer(VIEW_W + 240),
@@ -756,32 +761,34 @@ export function drawStickDaniel(
   facing: 1 | -1,
   moving: boolean,
   anim: number,
+  scale = 1,
 ): void {
   const ox = Math.round(x);
   const oy = Math.round(feetY);
   const swing = moving ? Math.sin(anim * Math.PI * 2) : 0;
-  const bob = moving ? Math.round(Math.abs(Math.sin(anim * Math.PI * 2))) : 0;
-  const headY = oy - 36 + bob;
-  const hipY = oy - 14 + bob;
-  const neckY = oy - 28 + bob;
+  const bob = moving ? Math.round(Math.abs(Math.sin(anim * Math.PI * 2)) * scale) : 0;
+  const headY = oy - Math.round(36 * scale) + bob;
+  const hipY = oy - Math.round(14 * scale) + bob;
+  const neckY = oy - Math.round(28 * scale) + bob;
+  const head = Math.max(8, Math.round(8 * scale));
 
   ctx.fillStyle = "rgba(20,36,16,0.35)";
-  ctx.fillRect(ox - 7, oy - 1, 14, 2);
+  ctx.fillRect(ox - Math.round(7 * scale), oy - 1, Math.round(14 * scale), 2);
 
-  fill(ctx, SIDE.stick, ox - 4, headY, 8, 8);
-  fill(ctx, SIDE.white, ox - 3, headY + 1, 6, 6);
-  px(ctx, SIDE.stick, ox + (facing > 0 ? 1 : -2), headY + 3);
+  fill(ctx, SIDE.stick, ox - Math.round(head / 2), headY, head, head);
+  fill(ctx, SIDE.white, ox - Math.round(head / 2) + 1, headY + 1, head - 2, head - 2);
+  px(ctx, SIDE.stick, ox + (facing > 0 ? 1 : -2), headY + Math.round(head / 2));
 
   vline(ctx, SIDE.stick, ox, neckY, hipY - neckY + 1);
   vline(ctx, SIDE.stick, ox + 1, neckY, hipY - neckY + 1);
 
-  const arm = Math.round(swing * 5) * facing;
-  line(ctx, SIDE.stick, ox, neckY + 3, ox - 7, neckY + 12 + arm);
-  line(ctx, SIDE.stick, ox + 1, neckY + 3, ox + 8, neckY + 12 - arm);
+  const arm = Math.round(swing * 5 * scale) * facing;
+  line(ctx, SIDE.stick, ox, neckY + Math.round(3 * scale), ox - Math.round(7 * scale), neckY + Math.round(12 * scale) + arm);
+  line(ctx, SIDE.stick, ox + 1, neckY + Math.round(3 * scale), ox + Math.round(8 * scale), neckY + Math.round(12 * scale) - arm);
 
-  const leg = Math.round(swing * 6);
-  line(ctx, SIDE.stick, ox, hipY, ox - 5 + leg, oy);
-  line(ctx, SIDE.stick, ox + 1, hipY, ox + 5 - leg, oy);
-  hline(ctx, SIDE.stick, ox - 7 + leg, oy, 4);
-  hline(ctx, SIDE.stick, ox + 3 - leg, oy, 4);
+  const leg = Math.round(swing * 6 * scale);
+  line(ctx, SIDE.stick, ox, hipY, ox - Math.round(5 * scale) + leg, oy);
+  line(ctx, SIDE.stick, ox + 1, hipY, ox + Math.round(5 * scale) - leg, oy);
+  hline(ctx, SIDE.stick, ox - Math.round(7 * scale) + leg, oy, Math.round(4 * scale));
+  hline(ctx, SIDE.stick, ox + Math.round(3 * scale) - leg, oy, Math.round(4 * scale));
 }

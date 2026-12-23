@@ -43,6 +43,7 @@ export class SideGame {
   private returnStack: ReturnPoint[] = [];
   private entering: ExitZone | null = null;
   private cueBob = 0;
+  private exitLocked = false;
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
@@ -97,6 +98,8 @@ export class SideGame {
 
     const up = this.input.takePress("up");
     const down = this.input.takePress("down");
+    const right = this.input.takePress("right");
+    if (this.exitLocked && !this.input.anyHeld()) this.exitLocked = false;
     const here = this.currentExits();
 
     if (this.area.kind === "tree") {
@@ -115,8 +118,17 @@ export class SideGame {
     }
 
     const downExit = here.find((exit) => exit.dir === "down");
-    if (down && downExit) {
+    if (!this.exitLocked && down && downExit) {
       this.entering = downExit;
+      this.player.moving = true;
+      this.player.anim = 0;
+      this.publishDebug();
+      return;
+    }
+
+    const rightExit = here.find((exit) => exit.alsoRight);
+    if (!this.exitLocked && right && rightExit) {
+      this.entering = rightExit;
       this.player.moving = true;
       this.player.anim = 0;
       this.publishDebug();
@@ -238,6 +250,7 @@ export class SideGame {
     this.player.y = y ?? this.feetY();
     this.player.moving = false;
     this.player.anim = 0;
+    this.exitLocked = id === "safecloset";
     this.snapCamera();
   }
 
@@ -319,6 +332,7 @@ export class SideGame {
       this.player.facing,
       this.player.moving,
       this.player.anim,
+      this.area.kind === "room3d" ? 3.15 : 1,
     );
 
     if (this.area.kind === "front") {
@@ -350,10 +364,14 @@ export class SideGame {
     const x = Math.round(this.player.x - cam);
     const here = this.currentExits();
     if (here.length > 0) {
-      const y = Math.round(this.player.y - camY - 52 + bob);
+      const y = Math.round(this.player.y - camY - (this.area.kind === "room3d" ? 150 : 52) + bob);
       const up = here.some((exit) => exit.dir === "up");
       const down = here.some((exit) => exit.dir === "down");
-      if (up && down) {
+      const right = here.some((exit) => exit.alsoRight);
+      if (right && down) {
+        drawArrow(ctx, x - 12, y, "right");
+        drawArrow(ctx, x + 12, y, "down");
+      } else if (up && down) {
         drawArrow(ctx, x - 12, y, "up");
         drawArrow(ctx, x + 12, y, "down");
       } else {
@@ -386,11 +404,17 @@ export class SideGame {
   };
 }
 
-function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, dir: "up" | "down"): void {
+function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, dir: "up" | "down" | "right"): void {
   ctx.fillStyle = "rgba(12,16,10,0.7)";
   ctx.fillRect(x - 8, y - 8, 16, 16);
   ctx.fillStyle = "#f4f0e4";
-  if (dir === "up") {
+  if (dir === "right") {
+    ctx.fillRect(x - 6, y - 1, 8, 3);
+    ctx.fillRect(x + 1, y - 4, 2, 9);
+    ctx.fillRect(x + 3, y - 3, 2, 7);
+    ctx.fillRect(x + 5, y - 2, 2, 5);
+    ctx.fillRect(x + 7, y - 1, 1, 3);
+  } else if (dir === "up") {
     ctx.fillRect(x - 1, y - 2, 3, 8);
     ctx.fillRect(x - 4, y - 2, 9, 2);
     ctx.fillRect(x - 3, y - 4, 7, 2);

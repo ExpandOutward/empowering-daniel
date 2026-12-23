@@ -30,6 +30,7 @@ export interface ExitZone {
   dir: ExitDir;
   mark: ExitMark;
   label: string;
+  alsoRight?: boolean;
 }
 
 export interface PorchItem {
@@ -42,7 +43,7 @@ export interface PorchItem {
 export interface AreaDef {
   id: AreaId;
   label: string;
-  kind: "front" | "porch" | "inside" | "side" | "yard" | "garage" | "tree" | "room";
+  kind: "front" | "porch" | "inside" | "side" | "yard" | "garage" | "tree" | "room" | "room3d";
   worldW: number;
   worldH?: number;
   minX: number;
@@ -258,7 +259,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxX: 804,
     spawnX: 232,
     exits: [
-      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 124, dir: "up", mark: "door", label: "Small Room" },
+      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 378, dir: "up", mark: "door", label: "Small Room" },
       { id: "hall", x: 200, w: 64, dest: "upstairs", destX: 488, dir: "down", mark: "door", label: "Upstairs" },
     ],
     canReturn: false,
@@ -266,12 +267,25 @@ export const AREAS: Record<AreaId, AreaDef> = {
   safecloset: {
     id: "safecloset",
     label: "Safe Room",
-    kind: "room",
+    kind: "room3d",
     worldW: 480,
-    minX: 88,
+    minX: 168,
     maxX: 392,
-    spawnX: 120,
-    exits: [{ id: "large", x: 96, w: 56, dest: "saferoom", destX: 100, dir: "down", mark: "door", label: "Safe Room" }],
+    spawnX: 378,
+    feetY: 232,
+    exits: [
+      {
+        id: "large",
+        x: 360,
+        w: 40,
+        dest: "saferoom",
+        destX: 100,
+        dir: "down",
+        mark: "door",
+        label: "Safe Room",
+        alsoRight: true,
+      },
+    ],
     canReturn: false,
   },
   garage: {
