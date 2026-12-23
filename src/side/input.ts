@@ -48,10 +48,14 @@ export class SideInput {
     return Math.max(-1, Math.min(1, x));
   }
 
-  takePress(dir: "up" | "down"): boolean {
+  takePress(dir: "up" | "down" | "right"): boolean {
     if (!this.pressed.has(dir)) return false;
     this.pressed.delete(dir);
     return true;
+  }
+
+  anyHeld(): boolean {
+    return this.held.size > 0 || this.keys.size > 0 || this.pad !== 0;
   }
 
   heldDir(dir: "up" | "down"): boolean {
@@ -84,6 +88,8 @@ export class SideInput {
       this.keys.add(event.key);
       if (up && !event.repeat) this.pressed.add("up");
       if (down && !event.repeat) this.pressed.add("down");
+      const right = RIGHT_KEYS.has(event.code) || RIGHT_KEYS.has(event.key);
+      if (right && !event.repeat) this.pressed.add("right");
     }
   };
 

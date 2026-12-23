@@ -1,5 +1,6 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
 import { AREAS, HOUSE, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "./areas";
+import { buildSmallSafeRoom } from "./smallRoom";
 import { SIDE } from "./palette";
 
 export const VIEW_W = 480;
@@ -544,14 +545,8 @@ function buildPlaceholderYard(area: AreaDef): HTMLCanvasElement {
       hline(ctx, color, 0, y, area.worldW);
     }
     fill(ctx, SIDE.outline, 0, 166, area.worldW, 3);
-    if (area.id === "safecloset") {
-      fill(ctx, SIDE.wallIn2, 0, 40, 72, 128);
-      fill(ctx, SIDE.wallIn2, area.worldW - 72, 40, 72, 128);
-      fill(ctx, SIDE.outline, 70, 40, 3, 128);
-      fill(ctx, SIDE.outline, area.worldW - 73, 40, 3, 128);
-    }
-    if (area.id === "saferoom" || area.id === "safecloset") {
-      const closetX = area.id === "saferoom" ? 360 : 250;
+    if (area.id === "saferoom") {
+      const closetX = 360;
       fill(ctx, SIDE.trim, closetX, 92, 54, 74);
       fill(ctx, SIDE.door2, closetX + 3, 96, 22, 66);
       fill(ctx, SIDE.door, closetX + 27, 96, 22, 66);
@@ -736,6 +731,16 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       sidewalk: emptyLayer(area.worldW),
       foreground: buildPorchForeground(area),
       indoor: false,
+    };
+  }
+  if (area.kind === "room3d") {
+    return {
+      sky: emptyLayer(VIEW_W + 240),
+      farTrees: emptyLayer(VIEW_W + 360),
+      yard: buildSmallSafeRoom(),
+      sidewalk: emptyLayer(area.worldW),
+      foreground: emptyLayer(area.worldW),
+      indoor: true,
     };
   }
   const worldH = area.worldH ?? VIEW_H;
