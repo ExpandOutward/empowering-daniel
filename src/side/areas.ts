@@ -259,7 +259,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxX: 804,
     spawnX: 232,
     exits: [
-      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 378, dir: "up", mark: "door", label: "Small Room" },
+      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 392, dir: "up", mark: "door", label: "Small Room" },
       { id: "hall", x: 200, w: 64, dest: "upstairs", destX: 488, dir: "down", mark: "door", label: "Upstairs" },
     ],
     canReturn: false,
@@ -269,14 +269,14 @@ export const AREAS: Record<AreaId, AreaDef> = {
     label: "Safe Room",
     kind: "room3d",
     worldW: 480,
-    minX: 168,
-    maxX: 392,
-    spawnX: 378,
-    feetY: 232,
+    minX: 206,
+    maxX: 404,
+    spawnX: 392,
+    feetY: 248,
     exits: [
       {
         id: "large",
-        x: 360,
+        x: 368,
         w: 40,
         dest: "saferoom",
         destX: 100,
