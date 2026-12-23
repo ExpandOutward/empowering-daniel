@@ -332,7 +332,7 @@ export class SideGame {
       this.player.facing,
       this.player.moving,
       this.player.anim,
-      this.area.kind === "room3d" ? 3.15 : 1,
+      this.area.kind === "room3d" ? 3.45 : 1,
     );
 
     if (this.area.kind === "front") {

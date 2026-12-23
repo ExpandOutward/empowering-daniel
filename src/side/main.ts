@@ -1,5 +1,6 @@
 import "./style.css";
 import { SideGame } from "./game";
+import { loadSmallRoomBackground } from "./smallRoom";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 const pad = document.querySelector<HTMLElement>("#walk-pad");
@@ -8,8 +9,10 @@ if (!canvas) {
   throw new Error("Game canvas missing");
 }
 
-const game = new SideGame(canvas, pad);
-game.start();
+void loadSmallRoomBackground().then(() => {
+  const game = new SideGame(canvas, pad);
+  game.start();
+});
 
 declare global {
   interface Window {
