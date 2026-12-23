@@ -222,7 +222,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, dir: "down", mark: "stairs", label: "Living Room" },
       { id: "bedroom", x: 250, w: 64, dest: "bedroom", destX: 120, dir: "down", mark: "mat", label: "Bedroom" },
-      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 120, dir: "up", mark: "door", label: "Safe Room" },
+      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 232, dir: "up", mark: "door", label: "Safe Room" },
       { id: "bathroom", x: 680, w: 56, dest: "bathroom", destX: 120, dir: "up", mark: "door", label: "Bathroom" },
     ],
     canReturn: false,
@@ -256,10 +256,10 @@ export const AREAS: Record<AreaId, AreaDef> = {
     worldW: 840,
     minX: 36,
     maxX: 804,
-    spawnX: 120,
+    spawnX: 232,
     exits: [
-      { id: "hall", x: 88, w: 64, dest: "upstairs", destX: 488, dir: "down", mark: "door", label: "Upstairs" },
-      { id: "small", x: 680, w: 56, dest: "safecloset", destX: 124, dir: "up", mark: "door", label: "Small Room" },
+      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 124, dir: "up", mark: "door", label: "Small Room" },
+      { id: "hall", x: 200, w: 64, dest: "upstairs", destX: 488, dir: "down", mark: "door", label: "Upstairs" },
     ],
     canReturn: false,
   },
@@ -271,7 +271,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     minX: 88,
     maxX: 392,
     spawnX: 120,
-    exits: [{ id: "large", x: 96, w: 56, dest: "saferoom", destX: 708, dir: "down", mark: "door", label: "Safe Room" }],
+    exits: [{ id: "large", x: 96, w: 56, dest: "saferoom", destX: 100, dir: "down", mark: "door", label: "Safe Room" }],
     canReturn: false,
   },
   garage: {
