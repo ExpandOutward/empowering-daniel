@@ -223,10 +223,10 @@ function floorPoint(u: number, depth: number): Point {
 function drawDesk(ctx: CanvasRenderingContext2D): void {
   const backNear = lerp(frontFloorL, rearFloorL, 0.34);
   const backFar = lerp(frontFloorL, rearFloorL, 0.62);
-  const frontNear = { x: backNear.x + 46, y: backNear.y + 8 };
-  const frontFar = { x: backFar.x + 40, y: backFar.y + 6 };
-  const riseNear = 24;
-  const riseFar = 18;
+  const frontNear = { x: backNear.x + 52, y: backNear.y + 10 };
+  const frontFar = { x: backFar.x + 46, y: backFar.y + 8 };
+  const riseNear = 50;
+  const riseFar = 42;
   const topBackNear = { x: backNear.x, y: backNear.y - riseFar };
   const topBackFar = { x: backFar.x, y: backFar.y - riseFar };
   const topFrontNear = { x: frontNear.x, y: frontNear.y - riseNear };
@@ -246,43 +246,71 @@ function drawDesk(ctx: CanvasRenderingContext2D): void {
     fill(ctx, WOOD, Math.round(foot.x) - 1, Math.round(top.y), 2, Math.round(foot.y - top.y));
   }
 
-  const pageL = [
-    { x: topBackNear.x + 8, y: topBackNear.y - 1 },
-    { x: (topBackNear.x + topBackFar.x) / 2 - 1, y: (topBackNear.y + topBackFar.y) / 2 - 1 },
-    { x: (topFrontNear.x + topFrontFar.x) / 2 - 1, y: (topFrontNear.y + topFrontFar.y) / 2 - 6 },
-    { x: topFrontNear.x + 10, y: topFrontNear.y - 6 },
-  ] as const;
-  const pageR = [
-    { x: (topBackNear.x + topBackFar.x) / 2 + 1, y: (topBackNear.y + topBackFar.y) / 2 - 1 },
-    { x: topBackFar.x - 6, y: topBackFar.y - 1 },
-    { x: topFrontFar.x - 8, y: topFrontFar.y - 6 },
-    { x: (topFrontNear.x + topFrontFar.x) / 2 + 1, y: (topFrontNear.y + topFrontFar.y) / 2 - 6 },
-  ] as const;
-  fillQuad(ctx, COVER, { x: pageL[0].x - 2, y: pageL[0].y + 1 }, { x: pageR[1].x + 2, y: pageR[1].y + 1 }, { x: pageR[2].x + 2, y: pageR[2].y + 2 }, { x: pageL[3].x - 2, y: pageL[3].y + 2 });
-  fillQuad(ctx, PAGE, pageL[0], pageL[1], pageL[2], pageL[3]);
-  fillQuad(ctx, PAGE, pageR[0], pageR[1], pageR[2], pageR[3]);
-  ctx.strokeStyle = `rgb(${COVER[0]},${COVER[1]},${COVER[2]})`;
+  drawBible(ctx, topBackNear, topBackFar, topFrontNear, topFrontFar);
+}
+
+function drawBible(
+  ctx: CanvasRenderingContext2D,
+  backNear: Point,
+  backFar: Point,
+  frontNear: Point,
+  frontFar: Point,
+): void {
+  const cx = (backNear.x + backFar.x + frontNear.x + frontFar.x) / 4;
+  const cy = (backNear.y + backFar.y + frontNear.y + frontFar.y) / 4 - 2;
+  const coverW = 64;
+  const coverH = 32;
+  const left = Math.round(cx - coverW / 2);
+  const top = Math.round(cy - coverH / 2);
+  const right = left + coverW;
+  const bot = top + coverH;
+  const spine = Math.round(cx);
+
+  fill(ctx, COVER, left, top, coverW, coverH);
+  fill(ctx, [124, 60, 48], left + 1, top + 1, coverW - 2, 2);
+  fill(ctx, [58, 24, 22], left + 1, bot - 2, coverW - 2, 1);
+
+  const pageTop = top + 4;
+  const pageBot = bot - 4;
+  const pageH = pageBot - pageTop;
+  const pageLeft = left + 4;
+  const pageRight = right - 4;
+
+  ctx.fillStyle = `rgb(${PAGE[0]},${PAGE[1]},${PAGE[2]})`;
   ctx.beginPath();
-  ctx.moveTo((pageL[1].x + pageR[0].x) / 2, (pageL[1].y + pageR[0].y) / 2);
-  ctx.lineTo((pageL[2].x + pageR[3].x) / 2, (pageL[2].y + pageR[3].y) / 2);
-  ctx.stroke();
+  ctx.moveTo(pageLeft + 2, pageTop + 1);
+  ctx.quadraticCurveTo(pageLeft - 3, pageTop + pageH * 0.45, pageLeft + 1, pageBot - 1);
+  ctx.quadraticCurveTo(pageLeft + 10, pageBot + 2, spine - 4, pageBot - 2);
+  ctx.quadraticCurveTo(spine - 6, pageTop + pageH * 0.55, spine - 4, pageTop + 2);
+  ctx.quadraticCurveTo(pageLeft + 12, pageTop - 1, pageLeft + 2, pageTop + 1);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(spine + 4, pageTop + 2);
+  ctx.quadraticCurveTo(spine + 6, pageTop + pageH * 0.55, spine + 4, pageBot - 2);
+  ctx.quadraticCurveTo(pageRight - 10, pageBot + 2, pageRight - 1, pageBot - 1);
+  ctx.quadraticCurveTo(pageRight + 3, pageTop + pageH * 0.45, pageRight - 2, pageTop + 1);
+  ctx.quadraticCurveTo(pageRight - 12, pageTop - 1, spine + 4, pageTop + 2);
+  ctx.closePath();
+  ctx.fill();
+
+  fill(ctx, COVER, spine - 2, pageTop, 4, pageH);
+  fill(ctx, [58, 24, 22], spine - 1, pageTop + 1, 2, pageH - 2);
+
   ctx.strokeStyle = `rgb(${PAGE_LINE[0]},${PAGE_LINE[1]},${PAGE_LINE[2]})`;
-  for (let i = 1; i <= 3; i++) {
-    const t = i / 4;
-    const a = lerp(pageL[0], pageL[3], t);
-    const b = lerp(pageL[1], pageL[2], t);
-    const c = lerp(pageR[0], pageR[3], t);
-    const d = lerp(pageR[1], pageR[2], t);
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const y = pageTop + 6 + i * 4;
+    const inset = i === 3 ? 3 : 0;
     ctx.beginPath();
-    ctx.moveTo(a.x + 2, a.y);
-    ctx.lineTo(b.x - 2, b.y);
-    ctx.moveTo(c.x + 2, c.y);
-    ctx.lineTo(d.x - 2, d.y);
+    ctx.moveTo(pageLeft + 6, y);
+    ctx.lineTo(spine - 7 - inset, y);
+    ctx.moveTo(spine + 7, y);
+    ctx.lineTo(pageRight - 6 - inset, y);
     ctx.stroke();
   }
-  const ribbonX = Math.round((pageL[2].x + pageR[3].x) / 2);
-  const ribbonY = Math.round((pageL[2].y + pageR[3].y) / 2);
-  fill(ctx, [168, 48, 42], ribbonX, ribbonY, 2, 8);
+  fill(ctx, [176, 42, 40], spine - 1, pageBot - 1, 3, 11);
 }
 
 function drawWindowLight(ctx: CanvasRenderingContext2D): void {

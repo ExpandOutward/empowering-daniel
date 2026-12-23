@@ -269,7 +269,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     label: "Safe Room",
     kind: "room3d",
     worldW: 480,
-    minX: 128,
+    minX: 168,
     maxX: 392,
     spawnX: 378,
     feetY: 232,

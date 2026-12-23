@@ -332,7 +332,7 @@ export class SideGame {
       this.player.facing,
       this.player.moving,
       this.player.anim,
-      this.area.kind === "room3d" ? 1.55 : 1,
+      this.area.kind === "room3d" ? 3.15 : 1,
     );
 
     if (this.area.kind === "front") {
@@ -364,7 +364,7 @@ export class SideGame {
     const x = Math.round(this.player.x - cam);
     const here = this.currentExits();
     if (here.length > 0) {
-      const y = Math.round(this.player.y - camY - (this.area.kind === "room3d" ? 78 : 52) + bob);
+      const y = Math.round(this.player.y - camY - (this.area.kind === "room3d" ? 150 : 52) + bob);
       const up = here.some((exit) => exit.dir === "up");
       const down = here.some((exit) => exit.dir === "down");
       const right = here.some((exit) => exit.alsoRight);
