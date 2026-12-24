@@ -14,18 +14,24 @@
     <div id="app">
       <header id="hud">
         <h1>Empowering Daniel — Stage 1: Matt's House</h1>
-        <p id="hint">Arrows / WASD to walk · up or down to use an exit · pad on touch</p>
+        <p id="hint">Arrows / WASD to walk · Space or E for Action · Shift or F to Defend · pad on touch</p>
       </header>
       <div id="stage">
         <canvas id="game" width="480" height="270" aria-label="Front of the house, side view"></canvas>
       </div>
-      <div id="walk-pad" aria-hidden="true">
-        <button type="button" data-dir="left" aria-label="Walk left">◀</button>
-        <div id="walk-vert">
-          <button type="button" data-dir="up" aria-label="Go up">▲</button>
-          <button type="button" data-dir="down" aria-label="Go back">▼</button>
+      <div id="walk-pad">
+        <div id="move-pad">
+          <button type="button" data-dir="up" aria-label="Walk up">▲</button>
+          <div id="walk-horiz">
+            <button type="button" data-dir="left" aria-label="Walk left">◀</button>
+            <button type="button" data-dir="down" aria-label="Walk down">▼</button>
+            <button type="button" data-dir="right" aria-label="Walk right">▶</button>
+          </div>
         </div>
-        <button type="button" data-dir="right" aria-label="Walk right">▶</button>
+        <div id="action-pad">
+          <button type="button" data-act="defend" aria-label="Defend">Defend</button>
+          <button type="button" data-act="action" aria-label="Action">Action</button>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/side/main.ts"></script>

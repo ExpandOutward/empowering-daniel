@@ -2,10 +2,13 @@ const LEFT_KEYS = new Set(["ArrowLeft", "KeyA", "a", "A"]);
 const RIGHT_KEYS = new Set(["ArrowRight", "KeyD", "d", "D"]);
 const UP_KEYS = new Set(["ArrowUp", "KeyW", "w", "W"]);
 const DOWN_KEYS = new Set(["ArrowDown", "KeyS", "s", "S"]);
+const ACTION_KEYS = new Set(["Space", " ", "KeyE", "e", "E"]);
+const DEFEND_KEYS = new Set(["ShiftLeft", "ShiftRight", "Shift", "KeyF", "f", "F"]);
 
 export class SideInput {
   private keys = new Set<string>();
-  private pad = 0;
+  private padX = 0;
+  private padY = 0;
   private held = new Set<string>();
   private pressed = new Set<string>();
 
@@ -15,20 +18,19 @@ export class SideInput {
     window.addEventListener("blur", this.onBlur);
 
     if (!pad) return;
-    const buttons = [...pad.querySelectorAll<HTMLButtonElement>("button[data-dir]")];
-    for (const button of buttons) {
-      const dir = button.dataset.dir;
-      if (!dir) continue;
+    for (const button of pad.querySelectorAll<HTMLButtonElement>("button[data-dir], button[data-act]")) {
+      const id = button.dataset.dir ?? button.dataset.act;
+      if (!id) continue;
       const press = (event: Event) => {
         event.preventDefault();
-        if (!this.held.has(dir)) this.pressed.add(dir);
-        this.held.add(dir);
+        if (!this.held.has(id)) this.pressed.add(id);
+        this.held.add(id);
         button.classList.add("active");
         this.syncPad();
       };
       const release = (event: Event) => {
         event.preventDefault();
-        this.held.delete(dir);
+        this.held.delete(id);
         button.classList.remove("active");
         this.syncPad();
       };
@@ -39,23 +41,25 @@ export class SideInput {
     }
   }
 
-  axis(): number {
-    let x = this.pad;
+  axis(): { x: number; y: number } {
+    let x = this.padX;
+    let y = this.padY;
     for (const key of this.keys) {
       if (LEFT_KEYS.has(key)) x -= 1;
       if (RIGHT_KEYS.has(key)) x += 1;
+      if (UP_KEYS.has(key)) y -= 1;
+      if (DOWN_KEYS.has(key)) y += 1;
     }
-    return Math.max(-1, Math.min(1, x));
+    return {
+      x: Math.max(-1, Math.min(1, x)),
+      y: Math.max(-1, Math.min(1, y)),
+    };
   }
 
-  takePress(dir: "up" | "down" | "right"): boolean {
-    if (!this.pressed.has(dir)) return false;
-    this.pressed.delete(dir);
+  takePress(action: "action" | "defend"): boolean {
+    if (!this.pressed.has(action)) return false;
+    this.pressed.delete(action);
     return true;
-  }
-
-  anyHeld(): boolean {
-    return this.held.size > 0 || this.keys.size > 0 || this.pad !== 0;
   }
 
   heldDir(dir: "up" | "down"): boolean {
@@ -69,28 +73,33 @@ export class SideInput {
 
   private syncPad(): void {
     let x = 0;
+    let y = 0;
     if (this.held.has("left")) x -= 1;
     if (this.held.has("right")) x += 1;
-    this.pad = x;
+    if (this.held.has("up")) y -= 1;
+    if (this.held.has("down")) y += 1;
+    this.padX = x;
+    this.padY = y;
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    const walk =
+    const move =
       LEFT_KEYS.has(event.code) ||
       RIGHT_KEYS.has(event.code) ||
+      UP_KEYS.has(event.code) ||
+      DOWN_KEYS.has(event.code) ||
       LEFT_KEYS.has(event.key) ||
-      RIGHT_KEYS.has(event.key);
-    const up = UP_KEYS.has(event.code) || UP_KEYS.has(event.key);
-    const down = DOWN_KEYS.has(event.code) || DOWN_KEYS.has(event.key);
-    if (walk || up || down) {
-      event.preventDefault();
-      this.keys.add(event.code);
-      this.keys.add(event.key);
-      if (up && !event.repeat) this.pressed.add("up");
-      if (down && !event.repeat) this.pressed.add("down");
-      const right = RIGHT_KEYS.has(event.code) || RIGHT_KEYS.has(event.key);
-      if (right && !event.repeat) this.pressed.add("right");
-    }
+      RIGHT_KEYS.has(event.key) ||
+      UP_KEYS.has(event.key) ||
+      DOWN_KEYS.has(event.key);
+    const action = ACTION_KEYS.has(event.code) || ACTION_KEYS.has(event.key);
+    const defend = DEFEND_KEYS.has(event.code) || DEFEND_KEYS.has(event.key);
+    if (!move && !action && !defend) return;
+    event.preventDefault();
+    this.keys.add(event.code);
+    this.keys.add(event.key);
+    if (action && !event.repeat) this.pressed.add("action");
+    if (defend && !event.repeat) this.pressed.add("defend");
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
@@ -102,6 +111,7 @@ export class SideInput {
     this.keys.clear();
     this.held.clear();
     this.pressed.clear();
-    this.pad = 0;
+    this.padX = 0;
+    this.padY = 0;
   };
 }
