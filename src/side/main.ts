@@ -29,7 +29,8 @@ declare global {
       maxX: number;
       worldW: number;
       exit: string | null;
-      cue: "up" | "down" | "both" | null;
+      cue: "action" | null;
+      prompt: string | null;
       fading: boolean;
     };
   }
