@@ -264,19 +264,7 @@ export class SideGame {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
-    if (this.scene.indoor || this.area.kind === "porch" || this.area.kind === "tree" || this.area.kind === "yard" || this.area.kind === "garage" || this.area.kind === "room") {
-      ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
-    } else if (this.area.kind === "front") {
-      const skyX = -Math.round(cam * 0.18);
-      const farX = -Math.round(cam * 0.38);
-      const worldX = -Math.round(cam);
-      ctx.drawImage(this.scene.sky, skyX, 0);
-      ctx.drawImage(this.scene.farTrees, farX, 0);
-      ctx.drawImage(this.scene.yard, worldX, 0);
-      ctx.drawImage(this.scene.sidewalk, worldX, 0);
-    } else {
-      ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
-    }
+    ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
 
     drawStickDaniel(
       ctx,
@@ -288,9 +276,7 @@ export class SideGame {
       this.area.kind === "room3d" ? 3.45 : 1,
     );
 
-    if (this.area.kind === "front") {
-      ctx.drawImage(this.scene.foreground, -Math.round(cam * 1.18), 0);
-    } else if (this.area.kind === "porch") {
+    if (this.area.kind === "porch") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
     }
 

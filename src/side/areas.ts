@@ -88,14 +88,14 @@ export const AREAS: Record<AreaId, AreaDef> = {
     worldW: 720,
     minX: 16,
     maxX: 704,
-    minY: 218,
-    maxY: 250,
+    minY: 254,
+    maxY: 266,
     spawnX: HOUSE.x + 118,
-    spawnY: 230,
+    spawnY: 260,
     exits: [
-      { id: "left", x: 86, w: 76, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 226 },
-      { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 226 },
-      { id: "right", x: 468, w: 148, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 226 },
+      { id: "left", x: 86, w: 76, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 260 },
+      { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 260 },
+      { id: "right", x: 468, w: 148, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 260 },
     ],
   },
   porch: {
@@ -112,7 +112,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     feetY: PORCH_FLOOR_Y,
     exits: [
       { id: "door", x: 108, w: 44, dest: "inside", destX: 72, destY: 230, dir: "up", mark: "door", label: "Front Door", useY: 200 },
-      { id: "steps", x: 86, w: 82, dest: "front", destX: 318, destY: 230, dir: "down", mark: "stairs", label: "Front Yard", useY: 210 },
+      { id: "steps", x: 86, w: 82, dest: "front", destX: 318, destY: 260, dir: "down", mark: "stairs", label: "Front Yard", useY: 210 },
     ],
   },
   backyard: {
@@ -127,11 +127,11 @@ export const AREAS: Record<AreaId, AreaDef> = {
     spawnX: 80,
     spawnY: 230,
     exits: [
-      { id: "left", x: 40, w: 70, dest: "front", destX: 124, destY: 230, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
+      { id: "left", x: 40, w: 70, dest: "front", destX: 124, destY: 260, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
       { id: "porch", x: 190, w: 64, dest: "backporch", destX: 120, destY: 230, dir: "up", mark: "door", label: "Back Porch", useY: 220 },
       { id: "tree", x: 340, w: 70, dest: "tree", destX: 240, dir: "up", mark: "tree", label: "Tree", useY: 220 },
       { id: "garage", x: 500, w: 70, dest: "garage", destX: 90, destY: 230, dir: "up", mark: "door", label: "Garage", useY: 220 },
-      { id: "right", x: 610, w: 70, dest: "front", destX: 542, destY: 230, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
+      { id: "right", x: 610, w: 70, dest: "front", destX: 542, destY: 260, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
     ],
   },
   backporch: {
