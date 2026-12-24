@@ -15,6 +15,8 @@ import { VIEW_H, VIEW_W, buildScene, drawStickDaniel, type Scene } from "./scene
 const SPEED = 78;
 const CLIMB_SPEED = 70;
 const FADE_SPEED = 2.6;
+// Front yard only. At spawn feet y=260, head top lands just under the porch top rail.
+const FRONT_YARD_SCALE = 2.53;
 
 interface Player {
   x: number;
@@ -273,7 +275,7 @@ export class SideGame {
       this.player.facing,
       this.player.moving,
       this.player.anim,
-      this.area.kind === "room3d" ? 3.45 : 1,
+      this.area.id === "front" ? FRONT_YARD_SCALE : this.area.kind === "room3d" ? 3.45 : 1,
     );
 
     if (this.area.kind === "porch") {
@@ -304,7 +306,8 @@ export class SideGame {
     if (!text) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    const lift = this.area.kind === "room3d" ? 150 : 52;
+    const lift =
+      this.area.kind === "room3d" ? 150 : this.area.id === "front" ? Math.round(36 * FRONT_YARD_SCALE) + 16 : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
