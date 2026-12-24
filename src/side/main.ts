@@ -1,4 +1,5 @@
 import "./style.css";
+import { loadFrontYardBackground } from "./frontYard";
 import { SideGame } from "./game";
 import { loadSmallRoomBackground } from "./smallRoom";
 
@@ -9,7 +10,7 @@ if (!canvas) {
   throw new Error("Game canvas missing");
 }
 
-void loadSmallRoomBackground().then(() => {
+void Promise.all([loadSmallRoomBackground(), loadFrontYardBackground()]).then(() => {
   const game = new SideGame(canvas, pad);
   game.start();
 });
