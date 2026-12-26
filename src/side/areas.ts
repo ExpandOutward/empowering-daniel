@@ -87,9 +87,9 @@ export const AREAS: Record<AreaId, AreaDef> = {
     label: "Matt's House",
     kind: "front",
     worldW: 720,
-    minX: 24,
-    maxX: 642,
-    minY: 196,
+    minX: 28,
+    maxX: 628,
+    minY: 212,
     maxY: 266,
     spawnX: HOUSE.x + 118,
     spawnY: 260,
@@ -97,35 +97,32 @@ export const AREAS: Record<AreaId, AreaDef> = {
     // Front lawn to y=266, step bottom y=256, porch skirt y=239,
     // left tree line, right bush line, and both house walls.
     walkable: [
-      { x: 24, y: 266 },
-      { x: 42, y: 258 },
-      { x: 62, y: 250 },
-      { x: 84, y: 242 },
-      { x: 108, y: 232 },
-      { x: 132, y: 222 },
-      { x: 154, y: 212 },
-      { x: 172, y: 202 },
-      { x: 180, y: 196 },
-      { x: 198, y: 196 },
+      { x: 28, y: 266 },
+      { x: 52, y: 260 },
+      { x: 78, y: 252 },
+      { x: 104, y: 242 },
+      { x: 128, y: 232 },
+      { x: 150, y: 222 },
+      { x: 168, y: 214 },
+      { x: 180, y: 212 },
+      { x: 198, y: 212 },
       { x: 198, y: 256 },
       { x: 292, y: 256 },
       { x: 292, y: 239 },
       { x: 462, y: 239 },
-      { x: 468, y: 239 },
-      { x: 468, y: 200 },
-      { x: 492, y: 200 },
-      { x: 508, y: 210 },
-      { x: 528, y: 220 },
-      { x: 552, y: 230 },
-      { x: 576, y: 240 },
-      { x: 600, y: 250 },
-      { x: 622, y: 258 },
-      { x: 642, y: 266 },
+      { x: 470, y: 239 },
+      { x: 470, y: 232 },
+      { x: 542, y: 232 },
+      { x: 556, y: 238 },
+      { x: 574, y: 246 },
+      { x: 594, y: 254 },
+      { x: 614, y: 262 },
+      { x: 628, y: 266 },
     ],
     exits: [
-      { id: "left", x: 158, w: 40, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 206 },
+      { id: "left", x: 160, w: 28, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 223 },
       { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 256 },
-      { id: "right", x: 470, w: 40, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 208 },
+      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232 },
     ],
   },
   porch: {
@@ -157,11 +154,11 @@ export const AREAS: Record<AreaId, AreaDef> = {
     spawnX: 80,
     spawnY: 230,
     exits: [
-      { id: "left", x: 40, w: 70, dest: "front", destX: 178, destY: 210, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
+      { id: "left", x: 40, w: 70, dest: "front", destX: 167, destY: 228, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
       { id: "porch", x: 190, w: 64, dest: "backporch", destX: 120, destY: 230, dir: "up", mark: "door", label: "Back Porch", useY: 220 },
       { id: "tree", x: 340, w: 70, dest: "tree", destX: 240, dir: "up", mark: "tree", label: "Tree", useY: 220 },
       { id: "garage", x: 500, w: 70, dest: "garage", destX: 90, destY: 230, dir: "up", mark: "door", label: "Garage", useY: 220 },
-      { id: "right", x: 610, w: 70, dest: "front", destX: 490, destY: 212, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
+      { id: "right", x: 610, w: 70, dest: "front", destX: 506, destY: 234, dir: "down", mark: "path", label: "Front Yard", useY: 220 },
     ],
   },
   backporch: {
@@ -365,8 +362,25 @@ export function exitUsePoint(exit: ExitZone, area: AreaDef): { x: number; y: num
   return { x: exit.x + exit.w / 2, y: exit.useY ?? area.spawnY };
 }
 
-export function canStand(area: AreaDef, x: number, y: number): boolean {
-  if (area.walkable && area.walkable.length >= 3) return pointInWalkable(area.walkable, x, y);
+export function canStand(area: AreaDef, x: number, y: number, footHalfSpan = 0): boolean {
+  if (area.walkable && area.walkable.length >= 3) {
+    if (footHalfSpan <= 0) return pointInWalkable(area.walkable, x, y);
+    // Sample the whole extended foot span so a step corner cannot slip between checks.
+    const left = x - footHalfSpan;
+    const right = x + footHalfSpan;
+    for (let sample = left; sample < right; sample += 1) {
+      if (!pointInWalkable(area.walkable, sample, y)) return false;
+    }
+    return pointInWalkable(area.walkable, right, y);
+  }
+  if (footHalfSpan > 0) {
+    return (
+      x - footHalfSpan >= area.minX &&
+      x + footHalfSpan <= area.maxX &&
+      y >= area.minY &&
+      y <= area.maxY
+    );
+  }
   return x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY;
 }
 

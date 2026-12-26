@@ -447,6 +447,9 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
   };
 }
 
+/** Full stride reach of either foot, in unscaled pixels. Matches drawStickDaniel. */
+export const DANIEL_FOOT_HALF_SPAN = 13;
+
 export function drawStickDaniel(
   ctx: CanvasRenderingContext2D,
   x: number,
