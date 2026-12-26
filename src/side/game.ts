@@ -10,7 +10,7 @@ import {
   type UseTarget,
 } from "./areas";
 import { SideInput } from "./input";
-import { VIEW_H, VIEW_W, buildScene, drawStickDaniel, type Scene } from "./scene";
+import { DANIEL_FOOT_HALF_SPAN, VIEW_H, VIEW_W, buildScene, drawStickDaniel, type Scene } from "./scene";
 
 const SPEED = 78;
 const CLIMB_SPEED = 70;
@@ -134,20 +134,25 @@ export class SideGame {
     this.slideMove(dx * 0.25, dy * 0.25);
   }
 
+  private canStandAt(x: number, y: number): boolean {
+    const halfSpan = this.area.id === "front" ? DANIEL_FOOT_HALF_SPAN * frontYardScale(y) : 0;
+    return canStand(this.area, x, y, halfSpan);
+  }
+
   private slideMove(dx: number, dy: number): boolean {
     const x = this.player.x;
     const y = this.player.y;
-    if (canStand(this.area, x + dx, y + dy)) {
+    if (this.canStandAt(x + dx, y + dy)) {
       this.player.x = x + dx;
       this.player.y = y + dy;
       return true;
     }
     let moved = false;
-    if (dx !== 0 && canStand(this.area, x + dx, y)) {
+    if (dx !== 0 && this.canStandAt(x + dx, y)) {
       this.player.x = x + dx;
       moved = true;
     }
-    if (dy !== 0 && canStand(this.area, this.player.x, y + dy)) {
+    if (dy !== 0 && this.canStandAt(this.player.x, y + dy)) {
       this.player.y = y + dy;
       moved = true;
     }
@@ -226,7 +231,7 @@ export class SideGame {
     const nextY = y ?? this.area.spawnY;
     this.player.x = x;
     this.player.y = nextY;
-    if (!canStand(this.area, this.player.x, this.player.y)) {
+    if (!this.canStandAt(this.player.x, this.player.y)) {
       this.player.x = this.area.spawnX;
       this.player.y = this.area.spawnY;
     }
