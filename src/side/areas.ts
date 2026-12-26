@@ -30,6 +30,7 @@ export interface ExitZone {
   mark: ExitMark;
   label: string;
   useY?: number;
+  useRange?: number;
 }
 
 export interface PorchItem {
@@ -120,9 +121,9 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { x: 628, y: 266 },
     ],
     exits: [
-      { id: "left", x: 160, w: 28, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 223 },
+      { id: "left", x: 160, w: 28, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 223, useRange: 22 },
       { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 256 },
-      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232 },
+      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 8 },
     ],
   },
   porch: {
@@ -412,11 +413,12 @@ function onSegment(
 
 export function nearestUse(area: AreaDef, x: number, y: number): UseTarget | null {
   let best: UseTarget | null = null;
-  let bestDist = USE_RANGE;
+  let bestDist = Infinity;
   for (const exit of area.exits) {
     const point = exitUsePoint(exit, area);
     const dist = Math.hypot(x - point.x, y - point.y);
-    if (dist <= bestDist) {
+    const range = exit.useRange ?? USE_RANGE;
+    if (dist <= range && dist <= bestDist) {
       bestDist = dist;
       best = { id: exit.id, label: exit.label, x: point.x, y: point.y, exit };
     }
