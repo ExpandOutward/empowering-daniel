@@ -17,6 +17,14 @@ const CLIMB_SPEED = 70;
 const FADE_SPEED = 2.6;
 // Front yard only. At spawn feet y=260, head top lands just under the porch top rail.
 const FRONT_YARD_SCALE = 2.53;
+const FRONT_YARD_NEAR_Y = 260;
+const FRONT_YARD_FAR_Y = 196;
+const FRONT_YARD_FAR_SCALE = 1.48;
+
+function frontYardScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
+  return FRONT_YARD_SCALE + (FRONT_YARD_FAR_SCALE - FRONT_YARD_SCALE) * t;
+}
 
 interface Player {
   x: number;
@@ -120,10 +128,30 @@ export class SideGame {
   }
 
   private tryMove(dx: number, dy: number): void {
-    const nextX = this.player.x + dx;
-    if (canStand(this.area, nextX, this.player.y)) this.player.x = nextX;
-    const nextY = this.player.y + dy;
-    if (canStand(this.area, this.player.x, nextY)) this.player.y = nextY;
+    if (this.slideMove(dx, dy)) return;
+    // A full step can catch on an angled tree or bush edge. Try a shorter step.
+    if (this.slideMove(dx * 0.5, dy * 0.5)) return;
+    this.slideMove(dx * 0.25, dy * 0.25);
+  }
+
+  private slideMove(dx: number, dy: number): boolean {
+    const x = this.player.x;
+    const y = this.player.y;
+    if (canStand(this.area, x + dx, y + dy)) {
+      this.player.x = x + dx;
+      this.player.y = y + dy;
+      return true;
+    }
+    let moved = false;
+    if (dx !== 0 && canStand(this.area, x + dx, y)) {
+      this.player.x = x + dx;
+      moved = true;
+    }
+    if (dy !== 0 && canStand(this.area, this.player.x, y + dy)) {
+      this.player.y = y + dy;
+      moved = true;
+    }
+    return moved;
   }
 
   private useNearest(): void {
@@ -275,7 +303,7 @@ export class SideGame {
       this.player.facing,
       this.player.moving,
       this.player.anim,
-      this.area.id === "front" ? FRONT_YARD_SCALE : this.area.kind === "room3d" ? 3.45 : 1,
+      this.area.id === "front" ? frontYardScale(this.player.y) : this.area.kind === "room3d" ? 3.45 : 1,
     );
 
     if (this.area.kind === "porch") {
@@ -306,8 +334,13 @@ export class SideGame {
     if (!text) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
+    const frontScale = frontYardScale(this.player.y);
     const lift =
-      this.area.kind === "room3d" ? 150 : this.area.id === "front" ? Math.round(36 * FRONT_YARD_SCALE) + 16 : 52;
+      this.area.kind === "room3d"
+        ? 150
+        : this.area.id === "front"
+          ? Math.round((Math.round(36 * FRONT_YARD_SCALE) + 16) * (frontScale / FRONT_YARD_SCALE))
+          : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
