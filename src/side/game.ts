@@ -156,7 +156,40 @@ export class SideGame {
       this.player.y = y + dy;
       moved = true;
     }
-    return moved;
+    if (moved) return true;
+
+    // A straight step can catch on a widening foot span or a sloped yard edge.
+    // Nudge just far enough to keep sliding, without rounding a flat wall.
+    if (dy !== 0 && !this.canStandAt(x, y + dy)) {
+      // Cap follows the steepest yard edge, and stays too small to round the porch.
+      const offset = this.edgeNudge(x, y + dy, Math.abs(dy) * 6, dx, true);
+      if (offset !== null) {
+        this.player.x = x + offset;
+        this.player.y = y + dy;
+        return true;
+      }
+    }
+    if (dx !== 0 && dy === 0 && !this.canStandAt(x + dx, y)) {
+      const offset = this.edgeNudge(x + dx, y, Math.abs(dx) * 1.5, 0, false);
+      if (offset !== null) {
+        this.player.x = x + dx;
+        this.player.y = y + offset;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Smallest ±0.5px offset, up to cap, where the nudged point can stand. */
+  private edgeNudge(x: number, y: number, cap: number, prefer: number, horizontal: boolean): number | null {
+    for (let mag = 0.5; mag <= cap + 1e-6; mag += 0.5) {
+      const neg = horizontal ? this.canStandAt(x - mag, y) : this.canStandAt(x, y - mag);
+      const pos = horizontal ? this.canStandAt(x + mag, y) : this.canStandAt(x, y + mag);
+      if (!neg && !pos) continue;
+      if (neg && pos) return prefer > 0 ? mag : -mag;
+      return neg ? -mag : mag;
+    }
+    return null;
   }
 
   private useNearest(): void {
