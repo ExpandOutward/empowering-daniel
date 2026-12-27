@@ -123,7 +123,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "left", x: 160, w: 28, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 223, useRange: 22 },
       { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 256 },
-      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 8 },
+      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 10 },
     ],
   },
   porch: {
