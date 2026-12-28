@@ -21,10 +21,20 @@ const FRONT_YARD_SCALE = 2.53;
 const FRONT_YARD_NEAR_Y = 260;
 const FRONT_YARD_FAR_Y = 196;
 const FRONT_YARD_FAR_SCALE = 1.48;
+// Back yard. At the garage-door standing spot, head top sits just under the door frame.
+const BACK_YARD_NEAR_Y = 266;
+const BACK_YARD_FAR_Y = 168;
+const BACK_YARD_NEAR_SCALE = 2.58;
+const BACK_YARD_FAR_SCALE = 2.5;
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
   return FRONT_YARD_SCALE + (FRONT_YARD_FAR_SCALE - FRONT_YARD_SCALE) * t;
+}
+
+function backYardScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (BACK_YARD_NEAR_Y - y) / (BACK_YARD_NEAR_Y - BACK_YARD_FAR_Y)));
+  return BACK_YARD_NEAR_SCALE + (BACK_YARD_FAR_SCALE - BACK_YARD_NEAR_SCALE) * t;
 }
 
 interface Player {
@@ -141,6 +151,7 @@ export class SideGame {
 
   private danielScale(): number {
     if (this.area.id === "front") return frontYardScale(this.player.y);
+    if (this.area.id === "backyard") return backYardScale(this.player.y);
     if (this.area.kind === "room3d") return 3.45;
     return 1;
   }
@@ -151,7 +162,12 @@ export class SideGame {
   }
 
   private canStandAt(x: number, y: number): boolean {
-    const halfSpan = this.area.id === "front" ? DANIEL_FOOT_HALF_SPAN * frontYardScale(y) : 0;
+    const halfSpan =
+      this.area.id === "front"
+        ? DANIEL_FOOT_HALF_SPAN * frontYardScale(y)
+        : this.area.id === "backyard"
+          ? DANIEL_FOOT_HALF_SPAN * backYardScale(y)
+          : 0;
     return canStand(this.area, x, y, halfSpan);
   }
 
@@ -429,12 +445,13 @@ export class SideGame {
     if (!text) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    const frontScale = frontYardScale(this.player.y);
+    const depthScale = this.area.id === "backyard" ? backYardScale(this.player.y) : frontYardScale(this.player.y);
+    const depthNearScale = this.area.id === "backyard" ? BACK_YARD_NEAR_SCALE : FRONT_YARD_SCALE;
     const lift =
       this.area.kind === "room3d"
         ? 150
-        : this.area.id === "front"
-          ? Math.round((Math.round(36 * FRONT_YARD_SCALE) + 16) * (frontScale / FRONT_YARD_SCALE))
+        : this.area.id === "front" || this.area.id === "backyard"
+          ? Math.round((Math.round(36 * depthNearScale) + 16) * (depthScale / depthNearScale))
           : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
