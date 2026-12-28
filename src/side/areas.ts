@@ -23,7 +23,7 @@ export interface ExitZone {
   id: string;
   x: number;
   w: number;
-  dest: AreaId;
+  dest?: AreaId;
   destX?: number;
   destY?: number;
   dir: ExitDir;
@@ -157,24 +157,25 @@ export const AREAS: Record<AreaId, AreaDef> = {
     worldW: 720,
     minX: 18,
     maxX: 704,
-    minY: 150,
+    minY: 140,
     maxY: 266,
     spawnX: 280,
     spawnY: 230,
     lighting: { brightness: 0.64, tint: [48, 66, 78], tintAmount: 0.22 },
     // Measured from public/level-1-matt/back-yard.png: grass, gravel, concrete,
-    // garage wall at y=166, left pines, and right evergreens.
+    // flat garage wall at y=156, left pines, and right evergreens.
     walkable: [
       { x: 18, y: 266 },
       { x: 22, y: 220 },
       { x: 30, y: 180 },
       { x: 48, y: 158 },
       { x: 90, y: 150 },
-      { x: 220, y: 148 },
-      { x: 360, y: 150 },
-      { x: 392, y: 156 },
-      { x: 400, y: 166 },
-      { x: 508, y: 166 },
+      { x: 180, y: 146 },
+      { x: 230, y: 142 },
+      { x: 270, y: 140 },
+      { x: 300, y: 146 },
+      { x: 300, y: 156 },
+      { x: 495, y: 156 },
       { x: 522, y: 158 },
       { x: 570, y: 164 },
       { x: 630, y: 174 },
@@ -195,8 +196,9 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "left", x: 28, w: 56, dest: "front", destX: 167, destY: 228, dir: "down", mark: "path", label: "Front Yard", useY: 258, useRange: 16 },
       { id: "porch", x: 330, w: 56, dest: "backporch", destX: 120, destY: 230, dir: "down", mark: "path", label: "Back Porch", useY: 258, useRange: 16 },
-      { id: "tree", x: 214, w: 32, dest: "tree", destX: 240, dir: "up", mark: "tree", label: "Tree", useY: 228, useRange: 14 },
-      { id: "garage", x: 432, w: 40, dest: "garage", destX: 90, destY: 230, dir: "up", mark: "door", label: "Garage", useY: 168, useRange: 14 },
+      { id: "tree", x: 120, w: 72, dest: "tree", destX: 240, dir: "up", mark: "tree", label: "Climb Tree", useY: 260, useRange: 18 },
+      { id: "garage", x: 432, w: 40, dest: "garage", destX: 90, destY: 230, dir: "up", mark: "door", label: "Garage", useY: 158, useRange: 14 },
+      { id: "explore", x: 240, w: 55, dir: "up", mark: "path", label: "Explore Path", useY: 146, useRange: 18 },
       { id: "right", x: 640, w: 56, dest: "front", destX: 520, destY: 240, dir: "down", mark: "path", label: "Front Yard", useY: 258, useRange: 16 },
     ],
   },
@@ -390,7 +392,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxY: 498,
     spawnX: 240,
     spawnY: 498,
-    exits: [{ id: "yard", x: 200, w: 80, dest: "backyard", destX: 252, destY: 228, dir: "down", mark: "tree", label: "Back Yard" }],
+    exits: [{ id: "yard", x: 200, w: 80, dest: "backyard", destX: 156, destY: 262, dir: "down", mark: "tree", label: "Back Yard" }],
   },
 };
 
