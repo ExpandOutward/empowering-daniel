@@ -265,7 +265,7 @@ export class SideGame {
   private useNearest(): void {
     const target = this.currentUse();
     if (!target) return;
-    if (target.exit) {
+    if (target.exit?.dest) {
       const dest = target.exit.dest;
       const destArea = areaById(dest);
       const arriveX = target.exit.destX ?? destArea.spawnX;
@@ -299,7 +299,7 @@ export class SideGame {
 
     if (action && this.actionLock <= 0 && this.player.y >= bottom - 2) {
       const exit = this.area.exits[0];
-      this.beginFade(exit.dest, exit.destX ?? 375, exit.destY ?? 230);
+      if (exit.dest) this.beginFade(exit.dest, exit.destX ?? 375, exit.destY ?? 230);
     }
     this.followCamera(dt);
   }
