@@ -1,6 +1,6 @@
 import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
 import { AREAS, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "./areas";
-import { buildBackYard } from "./backYard";
+import { buildBackYard, buildBackYardTreeForeground } from "./backYard";
 import { buildFrontYard } from "./frontYard";
 import { buildSmallSafeRoom } from "./smallRoom";
 import { SIDE } from "./palette";
@@ -413,7 +413,7 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       farTrees: emptyLayer(VIEW_W + 360),
       yard: buildBackYard(),
       sidewalk: emptyLayer(area.worldW),
-      foreground: emptyLayer(area.worldW),
+      foreground: buildBackYardTreeForeground(),
       indoor: false,
     };
   }

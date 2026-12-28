@@ -26,6 +26,8 @@ const BACK_YARD_NEAR_Y = 266;
 const BACK_YARD_FAR_Y = 168;
 const BACK_YARD_NEAR_SCALE = 2.58;
 const BACK_YARD_FAR_SCALE = 2.5;
+// Ground/root line of the big foreground tree. Feet above this line walk behind it.
+const BACK_YARD_TREE_DEPTH_Y = 244;
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
@@ -419,6 +421,9 @@ export class SideGame {
 
     if (this.area.kind === "porch") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
+    }
+    if (this.area.id === "backyard" && this.player.y < BACK_YARD_TREE_DEPTH_Y) {
+      ctx.drawImage(this.scene.foreground, -Math.round(cam), -Math.round(camY));
     }
 
     if (this.area.kind !== "front" && this.area.kind !== "porch") {
