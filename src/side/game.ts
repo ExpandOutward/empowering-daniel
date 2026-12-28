@@ -10,7 +10,8 @@ import {
   type UseTarget,
 } from "./areas";
 import { SideInput } from "./input";
-import { DANIEL_FOOT_HALF_SPAN, VIEW_H, VIEW_W, buildScene, drawStickDaniel, type Scene } from "./scene";
+import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
+import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
 
 const SPEED = 78;
 const CLIMB_SPEED = 70;
@@ -29,7 +30,7 @@ function frontYardScale(y: number): number {
 interface Player {
   x: number;
   y: number;
-  facing: 1 | -1;
+  facing: DanielFacing;
   moving: boolean;
   anim: number;
 }
@@ -62,7 +63,7 @@ export class SideGame {
     this.input = new SideInput(pad);
     this.area = AREAS.front;
     this.scene = this.sceneFor(this.area.id);
-    this.player = { x: this.area.spawnX, y: this.area.spawnY, facing: 1, moving: false, anim: 0 };
+    this.player = { x: this.area.spawnX, y: this.area.spawnY, facing: "right", moving: false, anim: 0 };
     this.snapCamera();
     this.publishDebug();
     this.resize();
@@ -115,9 +116,13 @@ export class SideGame {
     const axis = this.input.axis();
     this.player.moving = axis.x !== 0 || axis.y !== 0;
     if (this.player.moving) {
-      if (axis.x !== 0) this.player.facing = axis.x < 0 ? -1 : 1;
+      this.faceFromAxis(axis.x, axis.y);
+      const beforeX = this.player.x;
+      const beforeY = this.player.y;
       this.tryMove(axis.x * SPEED * dt, axis.y * SPEED * dt);
-      this.player.anim = (this.player.anim + dt * 2.4) % 1;
+      const traveled = Math.hypot(this.player.x - beforeX, this.player.y - beforeY);
+      const stride = 34 * this.danielScale();
+      this.player.anim = (this.player.anim + traveled / stride) % 1;
     } else {
       this.player.anim = 0;
     }
@@ -132,6 +137,17 @@ export class SideGame {
     // A full step can catch on an angled tree or bush edge. Try a shorter step.
     if (this.slideMove(dx * 0.5, dy * 0.5)) return;
     this.slideMove(dx * 0.25, dy * 0.25);
+  }
+
+  private danielScale(): number {
+    if (this.area.id === "front") return frontYardScale(this.player.y);
+    if (this.area.kind === "room3d") return 3.45;
+    return 1;
+  }
+
+  private faceFromAxis(axisX: number, axisY: number): void {
+    if (Math.abs(axisX) >= Math.abs(axisY)) this.player.facing = axisX < 0 ? "left" : "right";
+    else this.player.facing = axisY < 0 ? "up" : "down";
   }
 
   private canStandAt(x: number, y: number): boolean {
@@ -211,13 +227,17 @@ export class SideGame {
     const climbDown = this.input.heldDir("down");
     this.player.x = 240;
     if (climbUp) {
+      this.player.facing = "up";
+      const beforeY = this.player.y;
       this.player.y = Math.max(top, this.player.y - CLIMB_SPEED * dt);
       this.player.moving = true;
-      this.player.anim = (this.player.anim + dt * 2.4) % 1;
+      this.player.anim = (this.player.anim + Math.abs(this.player.y - beforeY) / 34) % 1;
     } else if (climbDown) {
+      this.player.facing = "down";
+      const beforeY = this.player.y;
       this.player.y = Math.min(bottom, this.player.y + CLIMB_SPEED * dt);
       this.player.moving = true;
-      this.player.anim = (this.player.anim + dt * 2.4) % 1;
+      this.player.anim = (this.player.anim + Math.abs(this.player.y - beforeY) / 34) % 1;
     } else {
       this.player.moving = false;
       this.player.anim = 0;
@@ -290,7 +310,7 @@ export class SideGame {
       label: roomLabel(this.area, this.player.x),
       x: this.player.x,
       y: this.player.y,
-      facing: this.player.facing < 0 ? "left" : "right",
+      facing: this.player.facing,
       moving: this.player.moving,
       cameraX: this.cameraX,
       minX: this.area.minX,
@@ -334,14 +354,15 @@ export class SideGame {
 
     ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
 
-    drawStickDaniel(
+    drawDaniel(
       ctx,
       this.player.x - cam,
       this.player.y - camY,
       this.player.facing,
       this.player.moving,
       this.player.anim,
-      this.area.id === "front" ? frontYardScale(this.player.y) : this.area.kind === "room3d" ? 3.45 : 1,
+      this.danielScale(),
+      this.area.lighting,
     );
 
     if (this.area.kind === "porch") {
