@@ -179,21 +179,57 @@ export class SideGame {
     if (dy !== 0 && !this.canStandAt(x, y + dy)) {
       // Cap follows the steepest yard edge, and stays too small to round the porch.
       const offset = this.edgeNudge(x, y + dy, Math.abs(dy) * 6, dx, true);
-      if (offset !== null) {
-        this.player.x = x + offset;
-        this.player.y = y + dy;
-        return true;
-      }
+      if (offset !== null && this.takeEdgeStep(x, y, dx, dy, offset, dy, true)) return true;
     }
     if (dx !== 0 && dy === 0 && !this.canStandAt(x + dx, y)) {
       const offset = this.edgeNudge(x + dx, y, Math.abs(dx) * 1.5, 0, false);
-      if (offset !== null) {
-        this.player.x = x + dx;
-        this.player.y = y + offset;
-        return true;
-      }
+      if (offset !== null && this.takeEdgeStep(x, y, dx, dy, dx, offset, false)) return true;
     }
     return false;
+  }
+
+  /** Keep an edge slide, but never let the diagonal step exceed the requested step length. */
+  private takeEdgeStep(
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    moveX: number,
+    moveY: number,
+    horizontalNudge: boolean,
+  ): boolean {
+    const stepLen = Math.hypot(dx, dy);
+    let mx = moveX;
+    let my = moveY;
+    const dist = Math.hypot(mx, my);
+    if (dist > stepLen && dist > 0) {
+      const k = stepLen / dist;
+      mx *= k;
+      my *= k;
+    }
+    if (this.canStandAt(x + mx, y + my)) {
+      this.player.x = x + mx;
+      this.player.y = y + my;
+      return true;
+    }
+
+    // The shortened step landed on a corner. Hug the edge at that shorter reach.
+    const hug = horizontalNudge
+      ? this.edgeNudge(x, y + my, Math.abs(my) * 6, dx, true)
+      : this.edgeNudge(x + mx, y, Math.abs(mx) * 1.5, 0, false);
+    if (hug === null) return false;
+    let hx = horizontalNudge ? hug : mx;
+    let hy = horizontalNudge ? my : hug;
+    const hugDist = Math.hypot(hx, hy);
+    if (hugDist > stepLen && hugDist > 0) {
+      const k = stepLen / hugDist;
+      hx *= k;
+      hy *= k;
+    }
+    if (!this.canStandAt(x + hx, y + hy)) return false;
+    this.player.x = x + hx;
+    this.player.y = y + hy;
+    return true;
   }
 
   /** Smallest ±0.5px offset, up to cap, where the nudged point can stand. */
