@@ -54,6 +54,11 @@ export interface AreaDef {
   spawnY: number;
   feetY?: number;
   walkable?: readonly { x: number; y: number }[];
+  lighting?: {
+    brightness: number;
+    tint?: readonly [number, number, number];
+    tintAmount?: number;
+  };
   exits: readonly ExitZone[];
 }
 
@@ -94,6 +99,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxY: 266,
     spawnX: HOUSE.x + 118,
     spawnY: 260,
+    lighting: { brightness: 0.78, tint: [64, 86, 118], tintAmount: 0.18 },
     // Feet polygon measured from public/level-1-matt/front-yard.png.
     // Front lawn to y=266, step bottom y=256, porch skirt y=239,
     // left tree line, right bush line, and both house walls.
@@ -123,7 +129,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "left", x: 160, w: 28, dest: "backyard", destX: 80, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 223, useRange: 22 },
       { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 256 },
-      { id: "right", x: 492, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 10 },
+      { id: "right", x: 506, w: 28, dest: "backyard", destX: 640, destY: 230, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 10 },
     ],
   },
   porch: {
@@ -299,6 +305,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     spawnX: 392,
     spawnY: 248,
     feetY: 248,
+    lighting: { brightness: 1.08 },
     exits: [
       {
         id: "large",
