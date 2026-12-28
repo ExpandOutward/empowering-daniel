@@ -2,6 +2,7 @@ import { ctx2d, fill, hash2, makeCanvas, px, type RGB } from "../pixel";
 import { AREAS, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "./areas";
 import { buildBackYard, buildBackYardTreeForeground } from "./backYard";
 import { buildFrontYard } from "./frontYard";
+import { buildGarage } from "./garage";
 import { buildSmallSafeRoom } from "./smallRoom";
 import { SIDE } from "./palette";
 
@@ -447,6 +448,16 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
       indoor: true,
     };
   }
+  if (area.kind === "garage") {
+    return {
+      sky: emptyLayer(VIEW_W + 240),
+      farTrees: emptyLayer(VIEW_W + 360),
+      yard: buildGarage(),
+      sidewalk: emptyLayer(area.worldW),
+      foreground: emptyLayer(area.worldW),
+      indoor: true,
+    };
+  }
   const worldH = area.worldH ?? VIEW_H;
   return {
     sky: emptyLayer(VIEW_W + 240),
@@ -454,7 +465,7 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
     yard: buildPlaceholderYard(area),
     sidewalk: emptyLayer(area.worldW),
     foreground: emptyLayer(area.worldW + 80),
-    indoor: area.kind === "inside" || area.kind === "room" || area.kind === "garage" || worldH > VIEW_H,
+    indoor: area.kind === "inside" || area.kind === "room" || worldH > VIEW_H,
   };
 }
 

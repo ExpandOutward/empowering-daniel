@@ -28,6 +28,11 @@ const BACK_YARD_NEAR_SCALE = 2.58;
 const BACK_YARD_FAR_SCALE = 2.5;
 // Ground/root line of the big foreground tree. Feet above this line walk behind it.
 const BACK_YARD_TREE_DEPTH_Y = 244;
+// Garage. Daniel is ~80px tall at the overhead door and ~94px near the camera.
+const GARAGE_FAR_Y = 189;
+const GARAGE_NEAR_Y = 266;
+const GARAGE_FAR_SCALE = 2.22;
+const GARAGE_NEAR_SCALE = 2.61;
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
@@ -37,6 +42,11 @@ function frontYardScale(y: number): number {
 function backYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (BACK_YARD_NEAR_Y - y) / (BACK_YARD_NEAR_Y - BACK_YARD_FAR_Y)));
   return BACK_YARD_NEAR_SCALE + (BACK_YARD_FAR_SCALE - BACK_YARD_NEAR_SCALE) * t;
+}
+
+function garageScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (GARAGE_NEAR_Y - y) / (GARAGE_NEAR_Y - GARAGE_FAR_Y)));
+  return GARAGE_NEAR_SCALE + (GARAGE_FAR_SCALE - GARAGE_NEAR_SCALE) * t;
 }
 
 interface Player {
@@ -154,6 +164,7 @@ export class SideGame {
   private danielScale(): number {
     if (this.area.id === "front") return frontYardScale(this.player.y);
     if (this.area.id === "backyard") return backYardScale(this.player.y);
+    if (this.area.id === "garage") return garageScale(this.player.y);
     if (this.area.kind === "room3d") return 3.45;
     return 1;
   }
@@ -169,7 +180,9 @@ export class SideGame {
         ? DANIEL_FOOT_HALF_SPAN * frontYardScale(y)
         : this.area.id === "backyard"
           ? DANIEL_FOOT_HALF_SPAN * backYardScale(y)
-          : 0;
+          : this.area.id === "garage"
+            ? DANIEL_FOOT_HALF_SPAN * garageScale(y)
+            : 0;
     return canStand(this.area, x, y, halfSpan);
   }
 
@@ -450,12 +463,18 @@ export class SideGame {
     if (!text) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
     const x = Math.round(this.player.x - cam);
-    const depthScale = this.area.id === "backyard" ? backYardScale(this.player.y) : frontYardScale(this.player.y);
-    const depthNearScale = this.area.id === "backyard" ? BACK_YARD_NEAR_SCALE : FRONT_YARD_SCALE;
+    const depthScale =
+      this.area.id === "backyard"
+        ? backYardScale(this.player.y)
+        : this.area.id === "garage"
+          ? garageScale(this.player.y)
+          : frontYardScale(this.player.y);
+    const depthNearScale =
+      this.area.id === "backyard" ? BACK_YARD_NEAR_SCALE : this.area.id === "garage" ? GARAGE_NEAR_SCALE : FRONT_YARD_SCALE;
     const lift =
       this.area.kind === "room3d"
         ? 150
-        : this.area.id === "front" || this.area.id === "backyard"
+        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage"
           ? Math.round((Math.round(36 * depthNearScale) + 16) * (depthScale / depthNearScale))
           : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
