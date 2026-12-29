@@ -26,8 +26,8 @@ const BACK_YARD_NEAR_Y = 266;
 const BACK_YARD_FAR_Y = 168;
 const BACK_YARD_NEAR_SCALE = 2.58;
 const BACK_YARD_FAR_SCALE = 2.5;
-// Ground/root line of the big foreground tree. Feet above this line walk behind it.
-const BACK_YARD_TREE_DEPTH_Y = 244;
+// Trunk/root-flare line of the big foreground tree. Feet above this line walk behind it.
+const BACK_YARD_TREE_DEPTH_Y = 200;
 // Garage. Daniel is ~80px tall at the overhead door and ~94px near the camera.
 const GARAGE_FAR_Y = 189;
 const GARAGE_NEAR_Y = 266;
