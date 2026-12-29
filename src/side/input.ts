@@ -4,6 +4,17 @@ const UP_KEYS = new Set(["ArrowUp", "KeyW", "w", "W"]);
 const DOWN_KEYS = new Set(["ArrowDown", "KeyS", "s", "S"]);
 const ACTION_KEYS = new Set(["Space", " ", "KeyE", "e", "E"]);
 const DEFEND_KEYS = new Set(["ShiftLeft", "ShiftRight", "Shift", "KeyF", "f", "F"]);
+const PAD_DIRS = ["up", "down", "left", "right"] as const;
+const DIR_PARTS: Record<string, readonly string[]> = {
+  up: ["up"],
+  down: ["down"],
+  left: ["left"],
+  right: ["right"],
+  "up-left": ["up", "left"],
+  "up-right": ["up", "right"],
+  "down-left": ["down", "left"],
+  "down-right": ["down", "right"],
+};
 
 export class SideInput {
   private keys = new Set<string>();
@@ -11,6 +22,9 @@ export class SideInput {
   private padY = 0;
   private held = new Set<string>();
   private pressed = new Set<string>();
+  private movePad: HTMLElement | null = null;
+  private dpadPointer: number | null = null;
+  private dpadDir: string | null = null;
 
   constructor(pad: HTMLElement | null) {
     window.addEventListener("keydown", this.onKeyDown);
@@ -18,21 +32,27 @@ export class SideInput {
     window.addEventListener("blur", this.onBlur);
 
     if (!pad) return;
-    for (const button of pad.querySelectorAll<HTMLButtonElement>("button[data-dir], button[data-act]")) {
-      const id = button.dataset.dir ?? button.dataset.act;
+    this.movePad = pad.querySelector<HTMLElement>("#move-pad");
+    if (this.movePad) {
+      this.movePad.addEventListener("pointerdown", this.onDpadDown);
+      this.movePad.addEventListener("pointermove", this.onDpadMove);
+      this.movePad.addEventListener("pointerup", this.onDpadUp);
+      this.movePad.addEventListener("pointercancel", this.onDpadUp);
+    }
+
+    for (const button of pad.querySelectorAll<HTMLButtonElement>("button[data-act]")) {
+      const id = button.dataset.act;
       if (!id) continue;
       const press = (event: Event) => {
         event.preventDefault();
         if (!this.held.has(id)) this.pressed.add(id);
         this.held.add(id);
         button.classList.add("active");
-        this.syncPad();
       };
       const release = (event: Event) => {
         event.preventDefault();
         this.held.delete(id);
         button.classList.remove("active");
-        this.syncPad();
       };
       button.addEventListener("pointerdown", press);
       button.addEventListener("pointerup", release);
@@ -69,6 +89,57 @@ export class SideInput {
       if (keys.has(key)) return true;
     }
     return false;
+  }
+
+  private onDpadDown = (event: PointerEvent): void => {
+    if (this.dpadPointer !== null) return;
+    event.preventDefault();
+    this.dpadPointer = event.pointerId;
+    this.movePad?.setPointerCapture(event.pointerId);
+    this.setDpadFromPoint(event.clientX, event.clientY);
+  };
+
+  private onDpadMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.dpadPointer) return;
+    event.preventDefault();
+    this.setDpadFromPoint(event.clientX, event.clientY);
+  };
+
+  private onDpadUp = (event: PointerEvent): void => {
+    if (event.pointerId !== this.dpadPointer) return;
+    event.preventDefault();
+    this.dpadPointer = null;
+    this.setDpadDir(null);
+  };
+
+  private setDpadFromPoint(x: number, y: number): void {
+    const pad = this.movePad;
+    if (!pad) return;
+    const box = pad.getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) {
+      this.setDpadDir(null);
+      return;
+    }
+    const hit = document.elementFromPoint(x, y);
+    const button = hit?.closest<HTMLButtonElement>("button[data-dir]");
+    const dir = button && pad.contains(button) ? (button.dataset.dir ?? null) : null;
+    this.setDpadDir(dir);
+  }
+
+  private setDpadDir(dir: string | null): void {
+    if (dir === this.dpadDir) return;
+    this.dpadDir = dir;
+    for (const part of PAD_DIRS) this.held.delete(part);
+    const pad = this.movePad;
+    if (pad) {
+      for (const button of pad.querySelectorAll("button[data-dir]")) {
+        button.classList.toggle("active", button.getAttribute("data-dir") === dir);
+      }
+    }
+    if (dir) {
+      for (const part of DIR_PARTS[dir] ?? []) this.held.add(part);
+    }
+    this.syncPad();
   }
 
   private syncPad(): void {
@@ -113,5 +184,7 @@ export class SideInput {
     this.pressed.clear();
     this.padX = 0;
     this.padY = 0;
+    this.dpadPointer = null;
+    this.setDpadDir(null);
   };
 }

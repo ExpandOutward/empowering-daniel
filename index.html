@@ -22,12 +22,15 @@
       </div>
       <div id="walk-pad">
         <div id="move-pad">
+          <button type="button" data-dir="up-left" aria-label="Walk up-left">◤</button>
           <button type="button" data-dir="up" aria-label="Walk up">▲</button>
-          <div id="walk-horiz">
-            <button type="button" data-dir="left" aria-label="Walk left">◀</button>
-            <button type="button" data-dir="down" aria-label="Walk down">▼</button>
-            <button type="button" data-dir="right" aria-label="Walk right">▶</button>
-          </div>
+          <button type="button" data-dir="up-right" aria-label="Walk up-right">◥</button>
+          <button type="button" data-dir="left" aria-label="Walk left">◀</button>
+          <div id="dpad-orb" aria-hidden="true"></div>
+          <button type="button" data-dir="right" aria-label="Walk right">▶</button>
+          <button type="button" data-dir="down-left" aria-label="Walk down-left">◣</button>
+          <button type="button" data-dir="down" aria-label="Walk down">▼</button>
+          <button type="button" data-dir="down-right" aria-label="Walk down-right">◢</button>
         </div>
         <div id="action-pad">
           <button type="button" data-act="defend" aria-label="Defend">Defend</button>
