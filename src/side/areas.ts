@@ -128,7 +128,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { x: 628, y: 266 },
     ],
     exits: [
-      { id: "left", x: 160, w: 28, dest: "backyard", destX: 54, destY: 236, dir: "up", mark: "path", label: "Back Yard", useY: 223, useRange: 22 },
+      { id: "left", x: 160, w: 28, dest: "backyard", destX: 54, destY: 262, dir: "up", mark: "path", label: "Back Yard", useY: 223, useRange: 22 },
       { id: "door", x: 234, w: 56, dest: "porch", destX: 128, destY: 202, dir: "up", mark: "door", label: "Porch", useY: 256 },
       { id: "right", x: 506, w: 28, dest: "backyard", destX: 640, destY: 242, dir: "up", mark: "path", label: "Back Yard", useY: 232, useRange: 10 },
     ],
@@ -184,13 +184,22 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { x: 708, y: 266 },
     ],
     obstacles: [
+      // Trunk base and root flare from public/level-1-matt/back-yard-tree-fg.png.
+      // y=258..266 stays walkable so Daniel can pass in front of the tree.
       [
-        { x: 112, y: 215 },
-        { x: 196, y: 215 },
-        { x: 210, y: 232 },
-        { x: 200, y: 256 },
-        { x: 108, y: 256 },
-        { x: 98, y: 234 },
+        { x: 104, y: 200 },
+        { x: 222, y: 200 },
+        { x: 238, y: 210 },
+        { x: 250, y: 220 },
+        { x: 252, y: 234 },
+        { x: 226, y: 246 },
+        { x: 226, y: 254 },
+        { x: 36, y: 254 },
+        { x: 34, y: 244 },
+        { x: 52, y: 234 },
+        { x: 70, y: 224 },
+        { x: 88, y: 214 },
+        { x: 98, y: 206 },
       ],
     ],
     exits: [
