@@ -91,21 +91,28 @@ body {
 }
 
 #move-pad {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  grid-template-rows: repeat(3, 56px);
   gap: 6px;
+  touch-action: none;
 }
 
-#move-pad > button,
-#walk-horiz button {
-  width: 64px;
-  height: 52px;
+#move-pad button {
+  width: 56px;
+  height: 56px;
 }
 
-#walk-horiz {
-  display: flex;
-  gap: 6px;
+#dpad-orb {
+  width: 70%;
+  height: 70%;
+  place-self: center;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 28%, #e7f6c8 0%, #8fbf6a 46%, #3f6a2c 100%);
+  box-shadow:
+    inset 0 -5px 8px rgba(12, 24, 10, 0.45),
+    inset 0 3px 5px rgba(255, 255, 255, 0.35);
 }
 
 #action-pad {
@@ -168,10 +175,14 @@ body {
     pointer-events: auto;
   }
 
-  #move-pad > button,
-  #walk-horiz button {
-    width: 52px;
-    height: 44px;
+  #move-pad {
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+  }
+
+  #move-pad button {
+    width: 46px;
+    height: 46px;
   }
 
   #action-pad button {
