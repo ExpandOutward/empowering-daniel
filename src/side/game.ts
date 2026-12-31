@@ -60,17 +60,20 @@ function saferoomScale(y: number): number {
   return SAFEROOM_NEAR_SCALE + (SAFEROOM_FAR_SCALE - SAFEROOM_NEAR_SCALE) * t;
 }
 
-/** Desk front edge: (0,235) -> (82,238) -> (122,205). */
+/** Desk front edge: (0,233) -> (19,233) -> (84,236) -> (120,213) -> (121,183). */
 function saferoomDeskFrontY(x: number): number {
-  if (x <= 82) return 235 + ((238 - 235) * x) / 82;
-  if (x >= 122) return 205;
-  return 238 + ((205 - 238) * (x - 82)) / (122 - 82);
+  const px = Math.max(0, x);
+  if (px <= 19) return 233;
+  if (px <= 84) return 233 + ((236 - 233) * (px - 19)) / (84 - 19);
+  if (px <= 120) return 236 + ((213 - 236) * (px - 84)) / (120 - 84);
+  if (px >= 121) return 183;
+  return 213 + (183 - 213) * (px - 120);
 }
 
 function danielBehindSaferoomDesk(x: number, y: number): boolean {
   const hs = DANIEL_FOOT_HALF_SPAN * saferoomScale(y);
   const xe = x - hs;
-  return xe <= 124 && y < saferoomDeskFrontY(Math.min(xe, 122)) + 2;
+  return xe <= 121 && y < saferoomDeskFrontY(xe);
 }
 
 interface Player {
