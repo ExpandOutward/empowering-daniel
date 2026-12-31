@@ -343,12 +343,15 @@ export const AREAS: Record<AreaId, AreaDef> = {
     ],
     obstacles: [
       [
-        { x: 14, y: 235 },
-        { x: 82, y: 238 },
-        { x: 122, y: 205 },
-        { x: 122, y: 197 },
-        { x: 60, y: 206 },
-        { x: 14, y: 226 },
+        { x: 0, y: 229 },
+        { x: 19, y: 185 },
+        { x: 81, y: 170 },
+        { x: 118, y: 171 },
+        { x: 121, y: 183 },
+        { x: 120, y: 213 },
+        { x: 84, y: 236 },
+        { x: 19, y: 233 },
+        { x: 0, y: 233 },
       ],
       [
         { x: 236, y: 176 },
@@ -456,14 +459,16 @@ export function exitUsePoint(exit: ExitZone, area: AreaDef): { x: number; y: num
 
 export function canStand(area: AreaDef, x: number, y: number, footHalfSpan = 0): boolean {
   if (area.walkable && area.walkable.length >= 3) {
-    if (footHalfSpan <= 0) return canStandPoint(area, x, y);
-    // Sample the whole extended foot span so a step corner cannot slip between checks.
+    // Center and both foot edges must be clear, then the rest of the span.
+    if (!canStandPoint(area, x, y)) return false;
+    if (footHalfSpan <= 0) return true;
     const left = x - footHalfSpan;
     const right = x + footHalfSpan;
+    if (!canStandPoint(area, left, y) || !canStandPoint(area, right, y)) return false;
     for (let sample = left; sample < right; sample += 1) {
       if (!canStandPoint(area, sample, y)) return false;
     }
-    return canStandPoint(area, right, y);
+    return true;
   }
   if (footHalfSpan > 0) {
     return (
