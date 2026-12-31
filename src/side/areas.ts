@@ -26,6 +26,7 @@ export interface ExitZone {
   dest?: AreaId;
   destX?: number;
   destY?: number;
+  destFacing?: "left" | "right" | "up" | "down";
   dir: ExitDir;
   mark: ExitMark;
   label: string;
@@ -294,7 +295,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, destY: 230, dir: "down", mark: "stairs", label: "Living Room" },
       { id: "bedroom", x: 250, w: 64, dest: "bedroom", destX: 120, destY: 230, dir: "down", mark: "mat", label: "Bedroom 2" },
-      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 232, destY: 230, dir: "up", mark: "door", label: "Bedroom 1" },
+      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Bedroom 1" },
       { id: "bathroom", x: 680, w: 56, dest: "bathroom", destX: 120, destY: 230, dir: "up", mark: "door", label: "Bathroom" },
     ],
   },
@@ -323,15 +324,47 @@ export const AREAS: Record<AreaId, AreaDef> = {
   saferoom: {
     id: "saferoom",
     label: "Bedroom 1",
-    kind: "room",
-    worldW: 840,
-    minX: 36,
-    maxX: 804,
-    ...INDOOR_FLOOR,
-    spawnX: 232,
+    kind: "room3d",
+    worldW: 480,
+    minX: 16,
+    maxX: 464,
+    minY: 184,
+    maxY: 266,
+    spawnX: 240,
+    spawnY: 230,
+    lighting: { brightness: 1.0 },
+    walkable: [
+      { x: 107, y: 184 },
+      { x: 372, y: 184 },
+      { x: 480, y: 238 },
+      { x: 480, y: 270 },
+      { x: 0, y: 270 },
+      { x: 0, y: 234 },
+    ],
+    obstacles: [
+      [
+        { x: 28, y: 222 },
+        { x: 116, y: 204 },
+        { x: 118, y: 218 },
+        { x: 82, y: 242 },
+        { x: 28, y: 240 },
+      ],
+      [
+        { x: 236, y: 176 },
+        { x: 302, y: 176 },
+        { x: 302, y: 192 },
+        { x: 236, y: 192 },
+      ],
+      [
+        { x: 36, y: 254 },
+        { x: 63, y: 254 },
+        { x: 63, y: 266 },
+        { x: 36, y: 266 },
+      ],
+    ],
     exits: [
-      { id: "small", x: 72, w: 56, dest: "safecloset", destX: 360, destY: 248, dir: "up", mark: "door", label: "Study Room" },
-      { id: "hall", x: 200, w: 64, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Upstairs" },
+      { id: "small", x: 306, w: 50, dest: "safecloset", destX: 360, destY: 248, dir: "up", mark: "door", label: "Study Room", useY: 190, useRange: 18 },
+      { id: "hall", x: 430, w: 40, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Hallway", useY: 234, useRange: 18 },
     ],
   },
   safecloset: {
@@ -353,8 +386,9 @@ export const AREAS: Record<AreaId, AreaDef> = {
         x: 368,
         w: 40,
         dest: "saferoom",
-        destX: 100,
-        destY: 230,
+        destX: 331,
+        destY: 196,
+        destFacing: "down",
         dir: "down",
         mark: "door",
         label: "Bedroom 1",

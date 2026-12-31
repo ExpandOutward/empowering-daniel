@@ -3,6 +3,7 @@ import { AREAS, PORCH_FLOOR_Y, PORCH_ITEMS, type AreaDef, type ExitZone } from "
 import { buildBackYard, buildBackYardTreeForeground } from "./backYard";
 import { buildFrontYard } from "./frontYard";
 import { buildGarage } from "./garage";
+import { buildSafeRoom } from "./safeRoom";
 import { buildSmallSafeRoom } from "./smallRoom";
 import { SIDE } from "./palette";
 
@@ -442,7 +443,7 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
     return {
       sky: emptyLayer(VIEW_W + 240),
       farTrees: emptyLayer(VIEW_W + 360),
-      yard: buildSmallSafeRoom(),
+      yard: area.id === "saferoom" ? buildSafeRoom() : buildSmallSafeRoom(),
       sidewalk: emptyLayer(area.worldW),
       foreground: emptyLayer(area.worldW),
       indoor: true,

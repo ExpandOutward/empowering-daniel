@@ -4,6 +4,7 @@ import { loadDanielSprite } from "./danielSprite";
 import { loadFrontYardBackground } from "./frontYard";
 import { loadGarageBackground } from "./garage";
 import { SideGame } from "./game";
+import { loadSafeRoomArt } from "./safeRoom";
 import { loadSmallRoomBackground } from "./smallRoom";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
@@ -13,7 +14,7 @@ if (!canvas) {
   throw new Error("Game canvas missing");
 }
 
-void Promise.all([loadSmallRoomBackground(), loadFrontYardBackground(), loadBackYardBackground(), loadGarageBackground(), loadDanielSprite()]).then(() => {
+void Promise.all([loadSmallRoomBackground(), loadFrontYardBackground(), loadBackYardBackground(), loadGarageBackground(), loadSafeRoomArt(), loadDanielSprite()]).then(() => {
   const game = new SideGame(canvas, pad);
   game.start();
 });
