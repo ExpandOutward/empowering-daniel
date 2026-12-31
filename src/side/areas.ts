@@ -14,7 +14,7 @@ export type AreaId =
   | "bedroom"
   | "bathroom"
   | "saferoom"
-  | "safecloset";
+  | "bedroom1";
 
 export type ExitDir = "up" | "down";
 export type ExitMark = "door" | "stairs" | "ladder" | "path" | "tree" | "mat";
@@ -295,7 +295,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, destY: 230, dir: "down", mark: "stairs", label: "Living Room" },
       { id: "bedroom", x: 250, w: 64, dest: "bedroom", destX: 120, destY: 230, dir: "down", mark: "mat", label: "Bedroom 2" },
-      { id: "saferoom", x: 460, w: 56, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Bedroom 1" },
+      { id: "bedroom1", x: 460, w: 56, dest: "bedroom1", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Bedroom 1" },
       { id: "bathroom", x: 680, w: 56, dest: "bathroom", destX: 120, destY: 230, dir: "up", mark: "door", label: "Bathroom" },
     ],
   },
@@ -323,7 +323,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
   },
   saferoom: {
     id: "saferoom",
-    label: "Bedroom 1",
+    label: "Safe Room",
     kind: "room3d",
     worldW: 480,
     minX: 16,
@@ -364,37 +364,33 @@ export const AREAS: Record<AreaId, AreaDef> = {
       ],
     ],
     exits: [
-      { id: "small", x: 306, w: 50, dest: "safecloset", destX: 360, destY: 248, dir: "up", mark: "door", label: "Study Room", useY: 190, useRange: 18 },
-      { id: "hall", x: 430, w: 40, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Hallway", useY: 234, useRange: 18 },
+      { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Locked", useY: 190, useRange: 18 },
+      { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 331, destY: 196, destFacing: "down", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
     ],
   },
-  safecloset: {
-    id: "safecloset",
-    label: "Study Room",
+  bedroom1: {
+    id: "bedroom1",
+    label: "Bedroom 1",
     kind: "room3d",
     worldW: 480,
-    minX: 36,
-    maxX: 404,
-    minY: 188,
-    maxY: 258,
-    spawnX: 392,
-    spawnY: 248,
-    feetY: 248,
-    lighting: { brightness: 1.08 },
+    minX: 16,
+    maxX: 464,
+    minY: 184,
+    maxY: 266,
+    spawnX: 440,
+    spawnY: 238,
+    lighting: { brightness: 1.0 },
+    walkable: [
+      { x: 107, y: 184 },
+      { x: 372, y: 184 },
+      { x: 480, y: 238 },
+      { x: 480, y: 270 },
+      { x: 0, y: 270 },
+      { x: 0, y: 234 },
+    ],
     exits: [
-      {
-        id: "large",
-        x: 368,
-        w: 40,
-        dest: "saferoom",
-        destX: 331,
-        destY: 196,
-        destFacing: "down",
-        dir: "down",
-        mark: "door",
-        label: "Bedroom 1",
-        useY: 248,
-      },
+      { id: "saferoom", x: 306, w: 50, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Safe Room", useY: 190, useRange: 18 },
+      { id: "hall", x: 430, w: 40, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Hallway", useY: 234, useRange: 18 },
     ],
   },
   garage: {
