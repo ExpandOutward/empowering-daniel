@@ -79,12 +79,8 @@ export function safeRoomProps(): readonly SafeRoomProp[] {
   const loaded = requireArt();
   props = [
     { image: loaded.chest, x: 238, y: 153, frontY: 190 },
-    { image: loaded.desk, x: 26, y: 168, frontY: 240 },
+    { image: loaded.desk, x: 20, y: 170, frontY: 240 },
     { image: loaded.basket, x: 38, y: 234, frontY: 265 },
   ];
   return props;
-}
-
-export function safeRoomWindowSky(): HTMLCanvasElement {
-  return requireArt().sky;
 }

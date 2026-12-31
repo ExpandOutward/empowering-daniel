@@ -11,7 +11,7 @@ import {
 } from "./areas";
 import { SideInput } from "./input";
 import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
-import { safeRoomProps, safeRoomWindowSky } from "./safeRoom";
+import { safeRoomProps } from "./safeRoom";
 import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
 
 const SPEED = 78;
@@ -39,8 +39,6 @@ const SAFEROOM_FAR_Y = 184;
 const SAFEROOM_NEAR_Y = 266;
 const SAFEROOM_FAR_SCALE = 2.2;
 const SAFEROOM_NEAR_SCALE = 2.7;
-const SAFEROOM_RAIN_COUNT = 30;
-const SAFEROOM_WINDOW = { x: 42, y: 72, w: 40, h: 78 };
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
@@ -60,6 +58,17 @@ function garageScale(y: number): number {
 function saferoomScale(y: number): number {
   const t = Math.max(0, Math.min(1, (SAFEROOM_NEAR_Y - y) / (SAFEROOM_NEAR_Y - SAFEROOM_FAR_Y)));
   return SAFEROOM_NEAR_SCALE + (SAFEROOM_FAR_SCALE - SAFEROOM_NEAR_SCALE) * t;
+}
+
+/** Desk front edge: (0,235) -> (82,238) -> (122,205). */
+function saferoomDeskFrontY(x: number): number {
+  if (x <= 82) return 235 + ((238 - 235) * x) / 82;
+  if (x >= 122) return 205;
+  return 238 + ((205 - 238) * (x - 82)) / (122 - 82);
+}
+
+function danielBehindSaferoomDesk(x: number, y: number): boolean {
+  return x <= 124 && y < saferoomDeskFrontY(x);
 }
 
 interface Player {
@@ -90,7 +99,6 @@ export class SideGame {
   private pendingX: number | null = null;
   private pendingY: number | null = null;
   private pendingFacing: DanielFacing | null = null;
-  private rainCanvas: HTMLCanvasElement | null = null;
   private cueBob = 0;
   private actionLock = 0;
 
@@ -441,11 +449,10 @@ export class SideGame {
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
     ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
-    if (this.area.id === "saferoom") this.drawSafeRoomRain(ctx, cam, camY);
 
     const props = this.area.id === "saferoom" ? safeRoomProps() : [];
     for (const prop of props) {
-      if (this.player.y >= prop.frontY) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
+      if (!this.propCoversDaniel(prop)) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
     }
 
     drawDaniel(
@@ -460,7 +467,7 @@ export class SideGame {
     );
 
     for (const prop of props) {
-      if (this.player.y < prop.frontY) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
+      if (this.propCoversDaniel(prop)) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
     }
 
     if (this.area.kind === "porch") {
@@ -526,32 +533,9 @@ export class SideGame {
     ctx.fillText(text, x, y);
   }
 
-  private drawSafeRoomRain(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
-    if (!this.rainCanvas) this.rainCanvas = document.createElement("canvas");
-    const rain = this.rainCanvas;
-    if (rain.width !== SAFEROOM_WINDOW.w || rain.height !== SAFEROOM_WINDOW.h) {
-      rain.width = SAFEROOM_WINDOW.w;
-      rain.height = SAFEROOM_WINDOW.h;
-    }
-    const rainCtx = rain.getContext("2d");
-    if (!rainCtx) return;
-    rainCtx.clearRect(0, 0, rain.width, rain.height);
-    rainCtx.strokeStyle = "rgba(186, 214, 232, 0.38)";
-    rainCtx.lineWidth = 1;
-    const t = performance.now() / 1000;
-    for (let i = 0; i < SAFEROOM_RAIN_COUNT; i++) {
-      const speed = 28 + (i % 5) * 6;
-      const x = ((i * 17) % (SAFEROOM_WINDOW.w + 8)) - 4;
-      const y = ((t * speed + i * 13) % (SAFEROOM_WINDOW.h + 10)) - 6;
-      rainCtx.beginPath();
-      rainCtx.moveTo(x, y);
-      rainCtx.lineTo(x + 3, y + 8);
-      rainCtx.stroke();
-    }
-    rainCtx.globalCompositeOperation = "destination-in";
-    rainCtx.drawImage(safeRoomWindowSky(), 0, 0);
-    rainCtx.globalCompositeOperation = "source-over";
-    ctx.drawImage(rain, SAFEROOM_WINDOW.x - Math.round(cam), SAFEROOM_WINDOW.y - Math.round(camY));
+  private propCoversDaniel(prop: { x: number; frontY: number }): boolean {
+    if (prop.x === 20) return danielBehindSaferoomDesk(this.player.x, this.player.y);
+    return this.player.y < prop.frontY;
   }
 
   private treeBottom(): number {
