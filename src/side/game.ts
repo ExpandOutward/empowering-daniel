@@ -11,6 +11,7 @@ import {
 } from "./areas";
 import { SideInput } from "./input";
 import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
+import { safeRoomProps, safeRoomWindowSky } from "./safeRoom";
 import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
 
 const SPEED = 78;
@@ -33,6 +34,13 @@ const GARAGE_FAR_Y = 189;
 const GARAGE_NEAR_Y = 266;
 const GARAGE_FAR_SCALE = 2.22;
 const GARAGE_NEAR_SCALE = 2.61;
+// Bedroom 1. Smaller at the back wall, a bit larger toward the camera.
+const SAFEROOM_FAR_Y = 184;
+const SAFEROOM_NEAR_Y = 266;
+const SAFEROOM_FAR_SCALE = 2.2;
+const SAFEROOM_NEAR_SCALE = 2.7;
+const SAFEROOM_RAIN_COUNT = 30;
+const SAFEROOM_WINDOW = { x: 42, y: 72, w: 40, h: 78 };
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
@@ -47,6 +55,11 @@ function backYardScale(y: number): number {
 function garageScale(y: number): number {
   const t = Math.max(0, Math.min(1, (GARAGE_NEAR_Y - y) / (GARAGE_NEAR_Y - GARAGE_FAR_Y)));
   return GARAGE_NEAR_SCALE + (GARAGE_FAR_SCALE - GARAGE_NEAR_SCALE) * t;
+}
+
+function saferoomScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (SAFEROOM_NEAR_Y - y) / (SAFEROOM_NEAR_Y - SAFEROOM_FAR_Y)));
+  return SAFEROOM_NEAR_SCALE + (SAFEROOM_FAR_SCALE - SAFEROOM_NEAR_SCALE) * t;
 }
 
 interface Player {
@@ -76,6 +89,8 @@ export class SideGame {
   private pendingArea: AreaId | null = null;
   private pendingX: number | null = null;
   private pendingY: number | null = null;
+  private pendingFacing: DanielFacing | null = null;
+  private rainCanvas: HTMLCanvasElement | null = null;
   private cueBob = 0;
   private actionLock = 0;
 
@@ -165,6 +180,7 @@ export class SideGame {
     if (this.area.id === "front") return frontYardScale(this.player.y);
     if (this.area.id === "backyard") return backYardScale(this.player.y);
     if (this.area.id === "garage") return garageScale(this.player.y);
+    if (this.area.id === "saferoom") return saferoomScale(this.player.y);
     if (this.area.kind === "room3d") return 3.45;
     return 1;
   }
@@ -182,7 +198,9 @@ export class SideGame {
           ? DANIEL_FOOT_HALF_SPAN * backYardScale(y)
           : this.area.id === "garage"
             ? DANIEL_FOOT_HALF_SPAN * garageScale(y)
-            : 0;
+            : this.area.id === "saferoom"
+              ? DANIEL_FOOT_HALF_SPAN * saferoomScale(y)
+              : 0;
     return canStand(this.area, x, y, halfSpan);
   }
 
@@ -283,7 +301,7 @@ export class SideGame {
       const destArea = areaById(dest);
       const arriveX = target.exit.destX ?? destArea.spawnX;
       const arriveY = dest === "tree" ? (destArea.worldH ?? VIEW_H) - 42 : (target.exit.destY ?? destArea.spawnY);
-      this.beginFade(dest, arriveX, arriveY);
+      this.beginFade(dest, arriveX, arriveY, target.exit.destFacing ?? null);
     }
   }
 
@@ -317,18 +335,19 @@ export class SideGame {
     this.followCamera(dt);
   }
 
-  private beginFade(area: AreaId, x: number, y: number | null): void {
+  private beginFade(area: AreaId, x: number, y: number | null, facing: DanielFacing | null = null): void {
     this.fadeMode = "out";
     this.pendingArea = area;
     this.pendingX = x;
     this.pendingY = y;
+    this.pendingFacing = facing;
   }
 
   private updateFade(dt: number): void {
     if (this.fadeMode === "out") {
       this.fade = Math.min(1, this.fade + FADE_SPEED * dt);
       if (this.fade >= 1 && this.pendingArea && this.pendingX !== null) {
-        this.loadArea(this.pendingArea, this.pendingX, this.pendingY);
+        this.loadArea(this.pendingArea, this.pendingX, this.pendingY, this.pendingFacing);
         this.fadeMode = "in";
       }
       return;
@@ -341,11 +360,12 @@ export class SideGame {
         this.pendingArea = null;
         this.pendingX = null;
         this.pendingY = null;
+        this.pendingFacing = null;
       }
     }
   }
 
-  private loadArea(id: AreaId, x: number, y: number | null): void {
+  private loadArea(id: AreaId, x: number, y: number | null, facing: DanielFacing | null = null): void {
     this.area = areaById(id);
     this.scene = this.sceneFor(id);
     const nextY = y ?? this.area.spawnY;
@@ -355,6 +375,7 @@ export class SideGame {
       this.player.x = this.area.spawnX;
       this.player.y = this.area.spawnY;
     }
+    if (facing) this.player.facing = facing;
     this.player.moving = false;
     this.player.anim = 0;
     this.actionLock = 0.35;
@@ -420,6 +441,12 @@ export class SideGame {
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
     ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
+    if (this.area.id === "saferoom") this.drawSafeRoomRain(ctx, cam, camY);
+
+    const props = this.area.id === "saferoom" ? safeRoomProps() : [];
+    for (const prop of props) {
+      if (this.player.y >= prop.frontY) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
+    }
 
     drawDaniel(
       ctx,
@@ -431,6 +458,10 @@ export class SideGame {
       this.danielScale(),
       this.area.lighting,
     );
+
+    for (const prop of props) {
+      if (this.player.y < prop.frontY) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
+    }
 
     if (this.area.kind === "porch") {
       ctx.drawImage(this.scene.foreground, -Math.round(cam), 0);
@@ -468,13 +499,21 @@ export class SideGame {
         ? backYardScale(this.player.y)
         : this.area.id === "garage"
           ? garageScale(this.player.y)
-          : frontYardScale(this.player.y);
+          : this.area.id === "saferoom"
+            ? saferoomScale(this.player.y)
+            : frontYardScale(this.player.y);
     const depthNearScale =
-      this.area.id === "backyard" ? BACK_YARD_NEAR_SCALE : this.area.id === "garage" ? GARAGE_NEAR_SCALE : FRONT_YARD_SCALE;
+      this.area.id === "backyard"
+        ? BACK_YARD_NEAR_SCALE
+        : this.area.id === "garage"
+          ? GARAGE_NEAR_SCALE
+          : this.area.id === "saferoom"
+            ? SAFEROOM_NEAR_SCALE
+            : FRONT_YARD_SCALE;
     const lift =
-      this.area.kind === "room3d"
+      this.area.kind === "room3d" && this.area.id !== "saferoom"
         ? 150
-        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage"
+        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage" || this.area.id === "saferoom"
           ? Math.round((Math.round(36 * depthNearScale) + 16) * (depthScale / depthNearScale))
           : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
@@ -485,6 +524,34 @@ export class SideGame {
     ctx.fillRect(x - width / 2, y - 12, width, 16);
     ctx.fillStyle = "#f4f0e4";
     ctx.fillText(text, x, y);
+  }
+
+  private drawSafeRoomRain(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
+    if (!this.rainCanvas) this.rainCanvas = document.createElement("canvas");
+    const rain = this.rainCanvas;
+    if (rain.width !== SAFEROOM_WINDOW.w || rain.height !== SAFEROOM_WINDOW.h) {
+      rain.width = SAFEROOM_WINDOW.w;
+      rain.height = SAFEROOM_WINDOW.h;
+    }
+    const rainCtx = rain.getContext("2d");
+    if (!rainCtx) return;
+    rainCtx.clearRect(0, 0, rain.width, rain.height);
+    rainCtx.strokeStyle = "rgba(186, 214, 232, 0.38)";
+    rainCtx.lineWidth = 1;
+    const t = performance.now() / 1000;
+    for (let i = 0; i < SAFEROOM_RAIN_COUNT; i++) {
+      const speed = 28 + (i % 5) * 6;
+      const x = ((i * 17) % (SAFEROOM_WINDOW.w + 8)) - 4;
+      const y = ((t * speed + i * 13) % (SAFEROOM_WINDOW.h + 10)) - 6;
+      rainCtx.beginPath();
+      rainCtx.moveTo(x, y);
+      rainCtx.lineTo(x + 3, y + 8);
+      rainCtx.stroke();
+    }
+    rainCtx.globalCompositeOperation = "destination-in";
+    rainCtx.drawImage(safeRoomWindowSky(), 0, 0);
+    rainCtx.globalCompositeOperation = "source-over";
+    ctx.drawImage(rain, SAFEROOM_WINDOW.x - Math.round(cam), SAFEROOM_WINDOW.y - Math.round(camY));
   }
 
   private treeBottom(): number {
