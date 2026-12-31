@@ -68,7 +68,9 @@ function saferoomDeskFrontY(x: number): number {
 }
 
 function danielBehindSaferoomDesk(x: number, y: number): boolean {
-  return x <= 124 && y < saferoomDeskFrontY(x);
+  const hs = DANIEL_FOOT_HALF_SPAN * saferoomScale(y);
+  const xe = x - hs;
+  return xe <= 124 && y < saferoomDeskFrontY(Math.min(xe, 122)) + 2;
 }
 
 interface Player {
