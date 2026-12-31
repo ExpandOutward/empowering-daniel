@@ -21,6 +21,7 @@ interface LoadedArt {
 
 let art: LoadedArt | null = null;
 let background: HTMLCanvasElement | null = null;
+let bedroomBackground: HTMLCanvasElement | null = null;
 let props: SafeRoomProp[] | null = null;
 
 function loadImage(file: string): Promise<HTMLCanvasElement> {
@@ -33,7 +34,7 @@ function loadImage(file: string): Promise<HTMLCanvasElement> {
       ctx.drawImage(image, 0, 0);
       resolve(canvas);
     };
-    image.onerror = () => reject(new Error(`Bedroom 1 art failed to load: ${file}`));
+    image.onerror = () => reject(new Error(`Safe Room art failed to load: ${file}`));
     image.src = new URL(`./level-1-matt/${file}`, document.baseURI).href;
   });
 }
@@ -55,7 +56,7 @@ export function loadSafeRoomArt(): Promise<void> {
 }
 
 function requireArt(): LoadedArt {
-  if (!art) throw new Error("Bedroom 1 art is not loaded");
+  if (!art) throw new Error("Safe Room art is not loaded");
   return art;
 }
 
@@ -71,6 +72,17 @@ export function buildSafeRoom(): HTMLCanvasElement {
   ctx.drawImage(loaded.doorRear, 306, 95);
   ctx.drawImage(loaded.doorEast, 428, 88);
   background = canvas;
+  return canvas;
+}
+
+export function buildBedroom1(): HTMLCanvasElement {
+  if (bedroomBackground) return bedroomBackground;
+  const loaded = requireArt();
+  const canvas = makeCanvas(VIEW_W, VIEW_H);
+  const ctx = ctx2d(canvas);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(loaded.room, 0, 0);
+  bedroomBackground = canvas;
   return canvas;
 }
 
