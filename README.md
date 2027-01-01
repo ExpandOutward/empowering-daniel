@@ -6,7 +6,7 @@ Empowering Daniel is an open-source 16-bit side-scrolling browser game from Empo
 
 Open the game in a desktop or mobile browser. Walk with the **arrow keys** or **WASD**. Direction keys only walk. Stand near a door, path, stairs, ladder, or tree and press **Action** (**Space** or **E**) to use it. **Defend** is **Shift** or **F**. On phones and tablets, use the on-screen pad, including the Action and Defend buttons.
 
-Upstairs, Bedroom 1 is a blank placeholder room. Its back wall leads to the furnished Study Room. Bedroom 2 is the other upstairs bedroom.
+Upstairs, Bedroom 1 and Bedroom 2 are empty carpeted rooms. Bedroom 1 leads to the furnished Study Room and back to the hall. Bedroom 2 leads back to the hall.
 
 Stage 1 is Matt's House.
 
