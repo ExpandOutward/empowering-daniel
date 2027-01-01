@@ -6,6 +6,7 @@ import {
   isArmorUnlocked,
   isFruitUnlocked,
 } from "./inventory";
+import { objectIcon } from "./safeRoom";
 import { VIEW_H, VIEW_W } from "./scene";
 
 const FRUIT_ROW_A = 5;
@@ -126,8 +127,22 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
       ctx.fillRect(x, slotTop, SLOT, SLOT);
       ctx.fillStyle = "rgba(12, 18, 12, 0.92)";
       ctx.fillRect(x + 2, slotTop + 2, SLOT - 4, SLOT - 4);
-      if (slotFilled(row, col)) {
-        ctx.fillStyle = row === 0 ? "#d7c48a" : "#8fbf6a";
+      if (row === 0) {
+        const item = getLevelObjects()[col];
+        const icon = item?.icon ? objectIcon(item.icon) : null;
+        if (icon) {
+          const max = SLOT - 8;
+          const scale = Math.min(1, max / icon.width, max / icon.height);
+          const dw = Math.max(1, Math.round(icon.width * scale));
+          const dh = Math.max(1, Math.round(icon.height * scale));
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(icon, x + Math.round((SLOT - dw) / 2), slotTop + Math.round((SLOT - dh) / 2), dw, dh);
+        } else if (item) {
+          ctx.fillStyle = "#d7c48a";
+          ctx.fillRect(x + 8, slotTop + 8, SLOT - 16, SLOT - 16);
+        }
+      } else if (slotFilled(row, col)) {
+        ctx.fillStyle = "#8fbf6a";
         ctx.fillRect(x + 8, slotTop + 8, SLOT - 16, SLOT - 16);
       }
     }

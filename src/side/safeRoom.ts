@@ -17,6 +17,9 @@ interface LoadedArt {
   chest: HTMLCanvasElement;
   desk: HTMLCanvasElement;
   basket: HTMLCanvasElement;
+  bookshelf: HTMLCanvasElement;
+  letter: HTMLCanvasElement;
+  letterIcon: HTMLCanvasElement;
 }
 
 let art: LoadedArt | null = null;
@@ -50,8 +53,11 @@ export function loadSafeRoomArt(): Promise<void> {
     loadImage("saferoom/chest-rear.png"),
     loadImage("saferoom/desk-west-wall.png"),
     loadImage("saferoom/waste-basket.png"),
-  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket]) => {
-    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket };
+    loadImage("saferoom/bookshelf-rear.png"),
+    loadImage("saferoom/letter.png"),
+    loadImage("saferoom/letter-icon.png"),
+  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon]) => {
+    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon };
   });
 }
 
@@ -91,8 +97,18 @@ export function safeRoomProps(): readonly SafeRoomProp[] {
   const loaded = requireArt();
   props = [
     { image: loaded.chest, x: 238, y: 153, frontY: 190 },
+    { image: loaded.bookshelf, x: 146, y: 87, frontY: 193 },
     { image: loaded.desk, x: 20, y: 170, frontY: 240 },
     { image: loaded.basket, x: 38, y: 234, frontY: 265 },
   ];
   return props;
+}
+
+export function safeRoomLetter(): { image: HTMLCanvasElement; x: number; y: number } {
+  return { image: requireArt().letter, x: 210, y: 118 };
+}
+
+export function objectIcon(path: string): HTMLCanvasElement | null {
+  if (path === "level-1-matt/saferoom/letter-icon.png") return requireArt().letterIcon;
+  return null;
 }
