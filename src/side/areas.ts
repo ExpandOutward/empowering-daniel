@@ -302,7 +302,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
     exits: [
       { id: "stairs", x: 88, w: 64, dest: "inside", destX: 72, destY: 230, dir: "down", mark: "stairs", label: "Living Room" },
       { id: "bedroom", x: 250, w: 64, dest: "bedroom", destX: 120, destY: 230, dir: "down", mark: "mat", label: "Bedroom 2" },
-      { id: "bedroom1", x: 460, w: 56, dest: "bedroom1", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Bedroom 1" },
+      { id: "bedroom1", x: 460, w: 56, dest: "bedroom1", destX: 325, destY: 248, destFacing: "up", dir: "up", mark: "door", label: "Bedroom 1" },
       { id: "bathroom", x: 680, w: 56, dest: "bathroom", destX: 120, destY: 230, dir: "up", mark: "door", label: "Bathroom" },
     ],
   },
@@ -425,7 +425,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { id: "letter", x: 204, w: 32, dir: "up", mark: "path", label: "Read", useY: 197, useRange: 12, message: LETTER_TEXT, page: true },
       { id: "chest", x: 238, w: 64, dir: "up", mark: "path", label: "Search", useY: 198, useRange: 12, message: "There's nothing important here." },
       { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Search", useY: 194, useRange: 18, message: "It's locked." },
-      { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 520, destY: 224, destFacing: "left", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
+      { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 78, destY: 244, destFacing: "right", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
     ],
   },
   bedroom1: {
@@ -437,8 +437,8 @@ export const AREAS: Record<AreaId, AreaDef> = {
     maxX: 642,
     minY: 210,
     maxY: 266,
-    spawnX: 440,
-    spawnY: 238,
+    spawnX: 325,
+    spawnY: 248,
     lighting: { brightness: 1.0 },
     // Carpet traced from public/level-1-matt/bedroom1.png, inset ~5px from the baseboards.
     walkable: [
@@ -450,8 +450,22 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { x: 8, y: 258 },
     ],
     exits: [
-      { id: "saferoom", x: 528, w: 44, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Study Room", useY: 224, useRange: 22 },
-      { id: "hall", x: 36, w: 52, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Hallway", useY: 250, useRange: 22 },
+      {
+        id: "saferoom",
+        x: 8,
+        w: 41,
+        dest: "saferoom",
+        destX: 440,
+        destY: 238,
+        destFacing: "left",
+        dir: "up",
+        mark: "door",
+        label: "Study Room",
+        useY: 244,
+        useRange: 36,
+        facing: "left",
+      },
+      { id: "hall", x: 299, w: 52, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "path", label: "Hall", useY: 262, useRange: 10 },
     ],
   },
   garage: {
