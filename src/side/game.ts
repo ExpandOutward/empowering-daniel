@@ -111,12 +111,17 @@ export class SideGame {
   private paused = false;
   private pauseCursor: PauseCursor = { row: 0, col: 0 };
   private message: string | null = null;
+  private pageText: string | null = null;
+  private readonly pageLayer: HTMLElement | null;
+  private readonly pageTextEl: HTMLElement | null;
   private pendingLetter = false;
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
     this.ctx = ctx2d(canvas);
     this.input = new SideInput(pad);
+    this.pageLayer = document.querySelector<HTMLElement>("#page-layer");
+    this.pageTextEl = document.querySelector<HTMLElement>("#page-text");
     this.area = AREAS.front;
     this.scene = this.sceneFor(this.area.id);
     this.player = { x: this.area.spawnX, y: this.area.spawnY, facing: "right", moving: false, anim: 0 };
@@ -166,8 +171,7 @@ export class SideGame {
     const defend = this.input.takePress("defend");
 
     if (pausePress) {
-      this.message = null;
-      this.takeLetterIfPending();
+      this.closeDialogue();
       this.setPaused(!this.paused);
       this.publishDebug();
       return;
@@ -180,12 +184,11 @@ export class SideGame {
       return;
     }
 
-    if (this.message) {
+    if (this.message || this.pageText) {
       this.actionLock = Math.max(0, this.actionLock - dt);
       if ((action || defend) && this.actionLock <= 0) {
-        this.message = null;
+        this.closeDialogue();
         this.actionLock = 0.25;
-        this.takeLetterIfPending();
       }
       this.player.moving = false;
       this.input.clearMenuSteps();
@@ -356,8 +359,9 @@ export class SideGame {
     const target = this.currentUse();
     if (!target) return;
     if (target.exit?.message) {
-      this.message = target.exit.message;
       this.pendingLetter = target.exit.id === "letter";
+      if (target.exit.page) this.showPage(target.exit.message);
+      else this.message = target.exit.message;
       this.player.moving = false;
       this.actionLock = 0.25;
       return;
@@ -445,7 +449,7 @@ export class SideGame {
     this.player.moving = false;
     this.player.anim = 0;
     this.actionLock = 0.35;
-    this.message = null;
+    this.closeDialogue();
     this.snapCamera();
   }
 
@@ -484,6 +488,7 @@ export class SideGame {
       pauseCol: this.pauseCursor.col,
       pauseLabel: this.paused ? pauseSlotLabel(this.pauseCursor) : null,
       message: this.message,
+      page: this.pageText,
     };
   }
 
@@ -568,6 +573,26 @@ export class SideGame {
     }
 
     if (this.paused) drawPauseMenu(ctx, this.pauseCursor);
+    this.syncPageLayer();
+  }
+
+  private showPage(text: string): void {
+    this.pageText = text;
+    this.syncPageLayer();
+  }
+
+  private closeDialogue(): void {
+    this.message = null;
+    this.pageText = null;
+    this.takeLetterIfPending();
+    this.syncPageLayer();
+  }
+
+  private syncPageLayer(): void {
+    if (!this.pageLayer || !this.pageTextEl) return;
+    const open = Boolean(this.pageText) && !this.paused;
+    this.pageLayer.hidden = !open;
+    this.pageTextEl.textContent = open ? this.pageText : "";
   }
 
   private setPaused(paused: boolean): void {
@@ -587,7 +612,7 @@ export class SideGame {
   }
 
   private drawMessage(ctx: CanvasRenderingContext2D): void {
-    if (!this.message || this.paused) return;
+    if (!this.message || this.paused || this.pageText) return;
     const text = this.message;
     ctx.font = "bold 12px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
@@ -603,7 +628,7 @@ export class SideGame {
   }
 
   private drawPrompt(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
-    if (this.fadeMode !== "none" || this.message) return;
+    if (this.fadeMode !== "none" || this.message || this.pageText) return;
     const target = this.currentUse();
     const text = target ? `Action: ${target.label}` : "";
     if (!text) return;
@@ -669,6 +694,10 @@ export class SideGame {
     if (scale >= 1) scale = Math.max(1, Math.floor(scale));
     this.canvas.style.width = `${Math.floor(VIEW_W * scale)}px`;
     this.canvas.style.height = `${Math.floor(VIEW_H * scale)}px`;
+    if (this.pageTextEl) {
+      const pageSize = Math.max(16, Math.round(this.canvas.clientWidth * 0.052));
+      this.pageTextEl.style.fontSize = `${pageSize}px`;
+    }
   };
 }
 

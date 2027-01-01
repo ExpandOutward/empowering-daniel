@@ -35,6 +35,7 @@ export interface ExitZone {
   useY?: number;
   useRange?: number;
   message?: string;
+  page?: boolean;
   facing?: "left" | "right" | "up" | "down";
   nearRightOf?: readonly { x: number; y: number }[];
   nearRect?: { x: number; y: number; w: number; h: number };
@@ -409,7 +410,7 @@ export const AREAS: Record<AreaId, AreaDef> = {
         message: "There's nothing important here.",
       },
       { id: "bookshelf", x: 146, w: 56, dir: "up", mark: "path", label: "Search", useY: 200, useRange: 12, message: "There's nothing important here." },
-      { id: "letter", x: 204, w: 32, dir: "up", mark: "path", label: "Read", useY: 197, useRange: 12, message: "Hi Daniel." },
+      { id: "letter", x: 204, w: 32, dir: "up", mark: "path", label: "Read", useY: 197, useRange: 12, message: "Hi Daniel.", page: true },
       { id: "chest", x: 238, w: 64, dir: "up", mark: "path", label: "Search", useY: 198, useRange: 12, message: "There's nothing important here." },
       { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Search", useY: 194, useRange: 18, message: "It's locked." },
       { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 331, destY: 196, destFacing: "down", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },

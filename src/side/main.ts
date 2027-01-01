@@ -41,6 +41,7 @@ declare global {
       pauseCol: number;
       pauseLabel: string | null;
       message: string | null;
+      page: string | null;
     };
   }
 }
