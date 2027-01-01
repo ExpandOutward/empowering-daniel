@@ -40,6 +40,7 @@ declare global {
       pauseRow: number;
       pauseCol: number;
       pauseLabel: string | null;
+      message: string | null;
     };
   }
 }

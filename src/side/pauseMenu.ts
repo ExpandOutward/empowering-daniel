@@ -8,11 +8,16 @@ import {
 } from "./inventory";
 import { VIEW_H, VIEW_W } from "./scene";
 
-export const PAUSE_ROWS = [OBJECT_SLOT_COUNT, ARMOR_SLOTS.length, FRUIT_SLOTS.length] as const;
+const FRUIT_ROW_A = 5;
+const FRUIT_ROW_B = FRUIT_SLOTS.length - FRUIT_ROW_A;
+
+export const PAUSE_ROWS = [OBJECT_SLOT_COUNT, ARMOR_SLOTS.length, FRUIT_ROW_A, FRUIT_ROW_B] as const;
 
 const SLOT = 32;
 const GAP = 4;
-const ROW_LABELS = ["Objects", "Armor of God", "Fruit of the Spirit"] as const;
+const ROW_LABELS = ["Objects", "Armor of God", "Fruit of the Spirit", ""] as const;
+const ROW_TOPS = [42, 94, 146, 0] as const;
+const FRUIT_B_SLOT_TOP = 192;
 
 export interface PauseCursor {
   row: number;
@@ -32,6 +37,10 @@ export function movePauseCursor(cursor: PauseCursor, dx: number, dy: number): Pa
   return clampPauseCursor(next);
 }
 
+function fruitIndex(row: number, col: number): number {
+  return row === 2 ? col : FRUIT_ROW_A + col;
+}
+
 export function pauseSlotLabel(cursor: PauseCursor): string {
   const slot = clampPauseCursor(cursor);
   if (slot.row === 0) {
@@ -41,7 +50,7 @@ export function pauseSlotLabel(cursor: PauseCursor): string {
     const armor = ARMOR_SLOTS[slot.col];
     return isArmorUnlocked(armor.id) ? armor.name : "???";
   }
-  const fruit = FRUIT_SLOTS[slot.col];
+  const fruit = FRUIT_SLOTS[fruitIndex(slot.row, slot.col)];
   return isFruitUnlocked(fruit.id) ? fruit.name : "???";
 }
 
@@ -54,7 +63,7 @@ export function pauseSlotDescription(cursor: PauseCursor): string {
     const armor = ARMOR_SLOTS[slot.col];
     return isArmorUnlocked(armor.id) ? armor.description : "???";
   }
-  const fruit = FRUIT_SLOTS[slot.col];
+  const fruit = FRUIT_SLOTS[fruitIndex(slot.row, slot.col)];
   return isFruitUnlocked(fruit.id) ? fruit.description : "???";
 }
 
@@ -78,7 +87,12 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 function slotFilled(row: number, col: number): boolean {
   if (row === 0) return Boolean(getLevelObjects()[col]);
   if (row === 1) return isArmorUnlocked(ARMOR_SLOTS[col].id);
-  return isFruitUnlocked(FRUIT_SLOTS[col].id);
+  return isFruitUnlocked(FRUIT_SLOTS[fruitIndex(row, col)].id);
+}
+
+function slotTopFor(row: number): number {
+  if (row === 3) return FRUIT_B_SLOT_TOP;
+  return ROW_TOPS[row] + 6;
 }
 
 export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor): void {
@@ -94,16 +108,17 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
   ctx.fillText("Paused", VIEW_W / 2, 22);
 
   const left = 16;
-  const rowTops = [46, 104, 162];
   for (let row = 0; row < PAUSE_ROWS.length; row++) {
     const count = PAUSE_ROWS[row];
-    const top = rowTops[row];
-    ctx.font = "bold 11px Trebuchet MS, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#f4f0e4";
-    ctx.fillText(ROW_LABELS[row], left, top);
+    const label = ROW_LABELS[row];
+    if (label) {
+      ctx.font = "bold 11px Trebuchet MS, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillText(label, left, ROW_TOPS[row]);
+    }
 
-    const slotTop = top + 6;
+    const slotTop = slotTopFor(row);
     for (let col = 0; col < count; col++) {
       const x = left + col * (SLOT + GAP);
       const active = selected.row === row && selected.col === col;
@@ -118,10 +133,11 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
     }
   }
 
-  const boxX = 196;
-  const boxY = 208;
+  const armorRight = left + PAUSE_ROWS[1] * SLOT + (PAUSE_ROWS[1] - 1) * GAP;
+  const boxX = armorRight + 8;
+  const boxY = ROW_TOPS[1];
   const boxW = VIEW_W - 16 - boxX;
-  const boxH = 52;
+  const boxH = FRUIT_B_SLOT_TOP + SLOT - boxY;
   ctx.fillStyle = "#8fbf6a";
   ctx.fillRect(boxX, boxY, boxW, boxH);
   ctx.fillStyle = "rgba(12, 18, 12, 0.92)";
@@ -132,9 +148,10 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
   ctx.textAlign = "left";
   ctx.fillStyle = "#f4f0e4";
   ctx.font = "bold 12px Trebuchet MS, sans-serif";
-  ctx.fillText(name, boxX + 8, boxY + 16, boxW - 16);
+  ctx.fillText(name, boxX + 8, boxY + 18, boxW - 16);
   ctx.font = "11px Trebuchet MS, sans-serif";
   const lines = wrapText(ctx, detail, boxW - 16);
-  ctx.fillText(lines[0] ?? "???", boxX + 8, boxY + 32, boxW - 16);
-  if (lines[1]) ctx.fillText(lines[1], boxX + 8, boxY + 44, boxW - 16);
+  for (let i = 0; i < Math.min(lines.length, 4); i++) {
+    ctx.fillText(lines[i], boxX + 8, boxY + 36 + i * 14, boxW - 16);
+  }
 }
