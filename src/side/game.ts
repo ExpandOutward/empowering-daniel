@@ -110,6 +110,7 @@ export class SideGame {
   private actionLock = 0;
   private paused = false;
   private pauseCursor: PauseCursor = { row: 0, col: 0 };
+  private message: string | null = null;
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
@@ -164,6 +165,7 @@ export class SideGame {
     const defend = this.input.takePress("defend");
 
     if (pausePress) {
+      this.message = null;
       this.setPaused(!this.paused);
       this.publishDebug();
       return;
@@ -172,6 +174,18 @@ export class SideGame {
     if (this.paused) {
       if (defend) this.setPaused(false);
       else this.updatePauseCursor();
+      this.publishDebug();
+      return;
+    }
+
+    if (this.message) {
+      this.actionLock = Math.max(0, this.actionLock - dt);
+      if ((action || defend) && this.actionLock <= 0) {
+        this.message = null;
+        this.actionLock = 0.25;
+      }
+      this.player.moving = false;
+      this.input.clearMenuSteps();
       this.publishDebug();
       return;
     }
@@ -338,6 +352,12 @@ export class SideGame {
   private useNearest(): void {
     const target = this.currentUse();
     if (!target) return;
+    if (target.exit?.message) {
+      this.message = target.exit.message;
+      this.player.moving = false;
+      this.actionLock = 0.25;
+      return;
+    }
     if (target.exit?.dest) {
       const dest = target.exit.dest;
       const destArea = areaById(dest);
@@ -421,6 +441,7 @@ export class SideGame {
     this.player.moving = false;
     this.player.anim = 0;
     this.actionLock = 0.35;
+    this.message = null;
     this.snapCamera();
   }
 
@@ -454,6 +475,7 @@ export class SideGame {
       pauseRow: this.pauseCursor.row,
       pauseCol: this.pauseCursor.col,
       pauseLabel: this.paused ? pauseSlotLabel(this.pauseCursor) : null,
+      message: this.message,
     };
   }
 
@@ -525,6 +547,7 @@ export class SideGame {
     }
 
     this.drawPrompt(ctx, cam, camY);
+    this.drawMessage(ctx);
 
     if (this.fade > 0) {
       ctx.fillStyle = `rgba(8,10,8,${this.fade})`;
@@ -550,8 +573,24 @@ export class SideGame {
     }
   }
 
+  private drawMessage(ctx: CanvasRenderingContext2D): void {
+    if (!this.message || this.paused) return;
+    const text = this.message;
+    ctx.font = "bold 12px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    const width = Math.min(VIEW_W - 24, Math.max(220, Math.ceil(ctx.measureText(text).width) + 24));
+    const x = Math.round((VIEW_W - width) / 2);
+    const y = VIEW_H - 36;
+    ctx.fillStyle = "#8fbf6a";
+    ctx.fillRect(x, y, width, 26);
+    ctx.fillStyle = "rgba(12,16,10,0.82)";
+    ctx.fillRect(x + 2, y + 2, width - 4, 22);
+    ctx.fillStyle = "#f4f0e4";
+    ctx.fillText(text, VIEW_W / 2, y + 17);
+  }
+
   private drawPrompt(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
-    if (this.fadeMode !== "none") return;
+    if (this.fadeMode !== "none" || this.message) return;
     const target = this.currentUse();
     const text = target ? `Action: ${target.label}` : "";
     if (!text) return;

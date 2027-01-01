@@ -32,6 +32,7 @@ export interface ExitZone {
   label: string;
   useY?: number;
   useRange?: number;
+  message?: string;
 }
 
 export interface PorchItem {
@@ -323,23 +324,23 @@ export const AREAS: Record<AreaId, AreaDef> = {
   },
   saferoom: {
     id: "saferoom",
-    label: "Safe Room",
+    label: "Study Room",
     kind: "room3d",
     worldW: 480,
     minX: 16,
     maxX: 464,
-    minY: 184,
+    minY: 189,
     maxY: 266,
     spawnX: 240,
     spawnY: 230,
     lighting: { brightness: 1.0 },
     walkable: [
-      { x: 107, y: 184 },
-      { x: 372, y: 184 },
-      { x: 480, y: 238 },
+      { x: 107, y: 189 },
+      { x: 372, y: 189 },
+      { x: 480, y: 243 },
       { x: 480, y: 270 },
       { x: 0, y: 270 },
-      { x: 0, y: 234 },
+      { x: 0, y: 239 },
     ],
     obstacles: [
       [
@@ -367,7 +368,10 @@ export const AREAS: Record<AreaId, AreaDef> = {
       ],
     ],
     exits: [
-      { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Locked", useY: 190, useRange: 18 },
+      { id: "desk", x: 35, w: 55, dir: "up", mark: "path", label: "Investigate", useY: 242, useRange: 10, message: "You have no objects to investigate." },
+      { id: "basket", x: 64, w: 22, dir: "up", mark: "path", label: "Search", useY: 260, useRange: 12, message: "There's nothing important here." },
+      { id: "chest", x: 238, w: 64, dir: "up", mark: "path", label: "Search", useY: 198, useRange: 12, message: "There's nothing important here." },
+      { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Search", useY: 194, useRange: 18, message: "It's locked." },
       { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 331, destY: 196, destFacing: "down", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
     ],
   },
@@ -378,21 +382,21 @@ export const AREAS: Record<AreaId, AreaDef> = {
     worldW: 480,
     minX: 16,
     maxX: 464,
-    minY: 184,
+    minY: 189,
     maxY: 266,
     spawnX: 440,
     spawnY: 238,
     lighting: { brightness: 1.0 },
     walkable: [
-      { x: 107, y: 184 },
-      { x: 372, y: 184 },
-      { x: 480, y: 238 },
+      { x: 107, y: 189 },
+      { x: 372, y: 189 },
+      { x: 480, y: 243 },
       { x: 480, y: 270 },
       { x: 0, y: 270 },
-      { x: 0, y: 234 },
+      { x: 0, y: 239 },
     ],
     exits: [
-      { id: "saferoom", x: 306, w: 50, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Safe Room", useY: 190, useRange: 18 },
+      { id: "saferoom", x: 306, w: 50, dest: "saferoom", destX: 440, destY: 238, destFacing: "left", dir: "up", mark: "door", label: "Study Room", useY: 194, useRange: 18 },
       { id: "hall", x: 430, w: 40, dest: "upstairs", destX: 488, destY: 230, dir: "down", mark: "door", label: "Hallway", useY: 234, useRange: 18 },
     ],
   },
