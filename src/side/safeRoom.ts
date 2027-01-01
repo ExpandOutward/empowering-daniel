@@ -20,6 +20,7 @@ interface LoadedArt {
   bookshelf: HTMLCanvasElement;
   letter: HTMLCanvasElement;
   letterIcon: HTMLCanvasElement;
+  keyIcon: HTMLCanvasElement;
 }
 
 let art: LoadedArt | null = null;
@@ -56,8 +57,9 @@ export function loadSafeRoomArt(): Promise<void> {
     loadImage("saferoom/bookshelf-rear.png"),
     loadImage("saferoom/letter.png"),
     loadImage("saferoom/letter-icon.png"),
-  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon]) => {
-    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon };
+    loadImage("saferoom/key-icon.png"),
+  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon]) => {
+    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon };
   });
 }
 
@@ -110,5 +112,6 @@ export function safeRoomLetter(): { image: HTMLCanvasElement; x: number; y: numb
 
 export function objectIcon(path: string): HTMLCanvasElement | null {
   if (path === "level-1-matt/saferoom/letter-icon.png") return requireArt().letterIcon;
+  if (path === "level-1-matt/saferoom/key-icon.png") return requireArt().keyIcon;
   return null;
 }
