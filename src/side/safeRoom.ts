@@ -153,8 +153,7 @@ export function buildBedroom2(): HTMLCanvasElement {
   const ctx = ctx2d(canvas);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(loaded.bedroom, 0, 0);
-  drawMaskedSky(ctx, loaded.skyMirrored, loaded.bedroomWindowEastMask, 558, 114, loaded.bedroomWindowEast.width, loaded.bedroomWindowEast.height);
-  ctx.drawImage(loaded.bedroomWindowEast, 558, 114);
+  drawEastWindow(ctx, loaded);
   ctx.drawImage(loaded.bedroomDoorRear, 124, 102);
   bedroom2Background = canvas;
   return canvas;
@@ -206,8 +205,25 @@ function drawMaskedSky(
   layerCtx.drawImage(sky, 0, 0, w, h);
   layerCtx.imageSmoothingEnabled = false;
   layerCtx.globalCompositeOperation = "destination-in";
-  layerCtx.drawImage(maskToAlpha(mask), 0, 0);
+  if (mask.width === w && mask.height === h) {
+    layerCtx.drawImage(maskToAlpha(mask), 0, 0);
+  } else {
+    layerCtx.imageSmoothingEnabled = true;
+    layerCtx.imageSmoothingQuality = "high";
+    layerCtx.drawImage(maskToAlpha(mask), 0, 0, w, h);
+    layerCtx.imageSmoothingEnabled = false;
+  }
   ctx.drawImage(layer, x, y);
+}
+
+function drawEastWindow(ctx: CanvasRenderingContext2D, loaded: LoadedArt): void {
+  const w = 49;
+  const h = 96;
+  drawMaskedSky(ctx, loaded.skyMirrored, loaded.bedroomWindowEastMask, 590, 101, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(loaded.bedroomWindowEast, 590, 101, w, h);
+  ctx.imageSmoothingEnabled = false;
 }
 
 export function buildBedroom1(): HTMLCanvasElement {
@@ -221,8 +237,7 @@ export function buildBedroom1(): HTMLCanvasElement {
   ctx.drawImage(loaded.bedroomWindowUp, 252, 112);
   drawMaskedSky(ctx, loaded.sky, loaded.bedroomWindowDownMask, 344, 112, loaded.bedroomWindowDown.width, loaded.bedroomWindowDown.height);
   ctx.drawImage(loaded.bedroomWindowDown, 344, 112);
-  drawMaskedSky(ctx, loaded.skyMirrored, loaded.bedroomWindowEastMask, 558, 114, loaded.bedroomWindowEast.width, loaded.bedroomWindowEast.height);
-  ctx.drawImage(loaded.bedroomWindowEast, 558, 114);
+  drawEastWindow(ctx, loaded);
   ctx.drawImage(loaded.bedroomDoorWest, 8, 98);
   bedroom1Background = canvas;
   return canvas;
