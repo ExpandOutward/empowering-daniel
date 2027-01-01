@@ -29,12 +29,13 @@ interface LoadedArt {
   bedroomWindowEast: HTMLCanvasElement;
   bedroomWindowEastMask: HTMLCanvasElement;
   bedroomDoorWest: HTMLCanvasElement;
+  bedroomDoorRear: HTMLCanvasElement;
 }
 
 let art: LoadedArt | null = null;
 let background: HTMLCanvasElement | null = null;
-let bedroomBackground: HTMLCanvasElement | null = null;
 let bedroom1Background: HTMLCanvasElement | null = null;
+let bedroom2Background: HTMLCanvasElement | null = null;
 let props: SafeRoomProp[] | null = null;
 
 function loadImage(file: string): Promise<HTMLCanvasElement> {
@@ -75,7 +76,8 @@ export function loadSafeRoomArt(): Promise<void> {
     loadImage("bedroom1/window-blinds-up-east.png"),
     loadImage("bedroom1/window-blinds-up-east-glass-mask.png"),
     loadImage("bedroom1/door-west.png"),
-  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon, bedroom, bedroomWindowUp, bedroomWindowUpMask, bedroomWindowDown, bedroomWindowDownMask, bedroomWindowEast, bedroomWindowEastMask, bedroomDoorWest]) => {
+    loadImage("bedroom2/door-rear.png"),
+  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon, bedroom, bedroomWindowUp, bedroomWindowUpMask, bedroomWindowDown, bedroomWindowDownMask, bedroomWindowEast, bedroomWindowEastMask, bedroomDoorWest, bedroomDoorRear]) => {
     art = {
       room,
       sky,
@@ -97,6 +99,7 @@ export function loadSafeRoomArt(): Promise<void> {
       bedroomWindowEast,
       bedroomWindowEastMask,
       bedroomDoorWest,
+      bedroomDoorRear,
     };
   });
 }
@@ -121,15 +124,17 @@ export function buildSafeRoom(): HTMLCanvasElement {
   return canvas;
 }
 
-/** Empty bedroom art, shared by Bedroom 2. */
-export function buildBedroomRoom(): HTMLCanvasElement {
-  if (bedroomBackground) return bedroomBackground;
+export function buildBedroom2(): HTMLCanvasElement {
+  if (bedroom2Background) return bedroom2Background;
   const loaded = requireArt();
   const canvas = makeCanvas(loaded.bedroom.width, loaded.bedroom.height);
   const ctx = ctx2d(canvas);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(loaded.bedroom, 0, 0);
-  bedroomBackground = canvas;
+  drawMaskedSky(ctx, loaded.sky, loaded.bedroomWindowEastMask, 558, 62, loaded.bedroomWindowEast.width, loaded.bedroomWindowEast.height);
+  ctx.drawImage(loaded.bedroomWindowEast, 558, 62);
+  ctx.drawImage(loaded.bedroomDoorRear, 124, 102);
+  bedroom2Background = canvas;
   return canvas;
 }
 

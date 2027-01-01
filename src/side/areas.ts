@@ -327,7 +327,10 @@ export const AREAS: Record<AreaId, AreaDef> = {
       { x: 8, y: 266 },
       { x: 8, y: 258 },
     ],
-    exits: [{ id: "hall", x: 36, w: 52, dest: "upstairs", destX: 282, destY: 230, dir: "down", mark: "door", label: "Upstairs", useY: 250, useRange: 22 }],
+    exits: [
+      { id: "hall", x: 36, w: 52, dest: "upstairs", destX: 282, destY: 230, dir: "down", mark: "door", label: "Upstairs", useY: 250, useRange: 22 },
+      { id: "rear", x: 124, w: 56, dir: "up", mark: "door", label: "Search", useY: 214, useRange: 16, facing: "up", message: "It's locked." },
+    ],
   },
   bathroom: {
     id: "bathroom",

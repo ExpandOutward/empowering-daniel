@@ -686,7 +686,7 @@ export class SideGame {
     const text = target ? `Action: ${target.label}` : "";
     if (!text) return;
     const bob = Math.round(Math.sin(this.cueBob * Math.PI * 2) * 2);
-    const x = Math.round(this.player.x - cam);
+    const anchorX = Math.round(this.player.x - cam);
     const depthScale =
       this.area.id === "backyard"
         ? backYardScale(this.player.y)
@@ -717,6 +717,8 @@ export class SideGame {
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
     const width = Math.ceil(ctx.measureText(text).width) + 12;
+    const half = width / 2;
+    const x = Math.round(Math.max(half + 2, Math.min(VIEW_W - half - 2, anchorX)));
     ctx.fillStyle = "rgba(12,16,10,0.72)";
     ctx.fillRect(x - width / 2, y - 12, width, 16);
     ctx.fillStyle = "#f4f0e4";
