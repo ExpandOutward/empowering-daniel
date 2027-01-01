@@ -28,6 +28,7 @@ export interface LevelObject {
   id: string;
   name: string;
   description?: string;
+  icon?: string;
 }
 
 interface ProgressSave {
@@ -115,8 +116,12 @@ export function resetLevelObjects(): void {
 export function addObject(item: LevelObject): boolean {
   if (levelObjects.length >= OBJECT_SLOT_COUNT) return false;
   if (levelObjects.some((entry) => entry.id === item.id)) return false;
-  levelObjects = [...levelObjects, { id: item.id, name: item.name, description: item.description }];
+  levelObjects = [...levelObjects, { id: item.id, name: item.name, description: item.description, icon: item.icon }];
   return true;
+}
+
+export function hasObject(id: string): boolean {
+  return levelObjects.some((entry) => entry.id === id);
 }
 
 export function unlockArmor(id: ArmorId): void {

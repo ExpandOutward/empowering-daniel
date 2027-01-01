@@ -1,3 +1,5 @@
+import { hasObject } from "./inventory";
+
 export type AreaId =
   | "front"
   | "porch"
@@ -358,6 +360,12 @@ export const AREAS: Record<AreaId, AreaDef> = {
         { x: 0, y: 233 },
       ],
       [
+        { x: 146, y: 184 },
+        { x: 202, y: 184 },
+        { x: 202, y: 193 },
+        { x: 146, y: 193 },
+      ],
+      [
         { x: 236, y: 176 },
         { x: 302, y: 176 },
         { x: 302, y: 192 },
@@ -400,6 +408,8 @@ export const AREAS: Record<AreaId, AreaDef> = {
         nearRect: { x: 36, y: 254, w: 27, h: 12 },
         message: "There's nothing important here.",
       },
+      { id: "bookshelf", x: 146, w: 56, dir: "up", mark: "path", label: "Search", useY: 200, useRange: 12, message: "There's nothing important here." },
+      { id: "letter", x: 204, w: 32, dir: "up", mark: "path", label: "Read", useY: 197, useRange: 12, message: "Hi Daniel." },
       { id: "chest", x: 238, w: 64, dir: "up", mark: "path", label: "Search", useY: 198, useRange: 12, message: "There's nothing important here." },
       { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Search", useY: 194, useRange: 18, message: "It's locked." },
       { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 331, destY: 196, destFacing: "down", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
@@ -626,6 +636,7 @@ export function nearestUse(
   let bestDist = Infinity;
   for (const exit of area.exits) {
     if (exit.facing && facing !== exit.facing) continue;
+    if (exit.id === "letter" && hasObject("letter")) continue;
     const dist = exitDistance(exit, area, x, y, footHalfSpan);
     if (dist === null || dist > bestDist) continue;
     const point = exitUsePoint(exit, area);

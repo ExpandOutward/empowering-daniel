@@ -11,9 +11,9 @@ import {
 } from "./areas";
 import { SideInput } from "./input";
 import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
-import { loadProgress, resetLevelObjects, seedDebugInventory } from "./inventory";
+import { addObject, hasObject, loadProgress, resetLevelObjects, seedDebugInventory } from "./inventory";
 import { drawPauseMenu, movePauseCursor, pauseSlotLabel, type PauseCursor } from "./pauseMenu";
-import { safeRoomProps } from "./safeRoom";
+import { safeRoomLetter, safeRoomProps } from "./safeRoom";
 import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
 
 const SPEED = 78;
@@ -111,6 +111,7 @@ export class SideGame {
   private paused = false;
   private pauseCursor: PauseCursor = { row: 0, col: 0 };
   private message: string | null = null;
+  private pendingLetter = false;
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
@@ -166,6 +167,7 @@ export class SideGame {
 
     if (pausePress) {
       this.message = null;
+      this.takeLetterIfPending();
       this.setPaused(!this.paused);
       this.publishDebug();
       return;
@@ -183,6 +185,7 @@ export class SideGame {
       if ((action || defend) && this.actionLock <= 0) {
         this.message = null;
         this.actionLock = 0.25;
+        this.takeLetterIfPending();
       }
       this.player.moving = false;
       this.input.clearMenuSteps();
@@ -354,6 +357,7 @@ export class SideGame {
     if (!target) return;
     if (target.exit?.message) {
       this.message = target.exit.message;
+      this.pendingLetter = target.exit.id === "letter";
       this.player.moving = false;
       this.actionLock = 0.25;
       return;
@@ -514,6 +518,11 @@ export class SideGame {
 
     ctx.drawImage(this.scene.yard, -Math.round(cam), -Math.round(camY));
 
+    if (this.area.id === "saferoom" && !hasObject("letter")) {
+      const letter = safeRoomLetter();
+      ctx.drawImage(letter.image, letter.x - Math.round(cam), letter.y - Math.round(camY));
+    }
+
     const props = this.area.id === "saferoom" ? safeRoomProps() : [];
     for (const prop of props) {
       if (!this.propCoversDaniel(prop)) ctx.drawImage(prop.image, prop.x - Math.round(cam), prop.y - Math.round(camY));
@@ -630,6 +639,17 @@ export class SideGame {
     ctx.fillRect(x - width / 2, y - 12, width, 16);
     ctx.fillStyle = "#f4f0e4";
     ctx.fillText(text, x, y);
+  }
+
+  private takeLetterIfPending(): void {
+    if (!this.pendingLetter) return;
+    this.pendingLetter = false;
+    addObject({
+      id: "letter",
+      name: "Letter",
+      description: "Hi Daniel.",
+      icon: "level-1-matt/saferoom/letter-icon.png",
+    });
   }
 
   private propCoversDaniel(prop: { x: number; frontY: number }): boolean {
