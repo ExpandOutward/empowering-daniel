@@ -60,6 +60,32 @@ body {
   padding: 4px 8px 8px;
 }
 
+#game-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+#pause-btn {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border: 3px solid var(--pad-border);
+  border-radius: 8px;
+  background: var(--pad);
+  color: #e8f0d8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  touch-action: none;
+}
+
 #game {
   display: block;
   image-rendering: pixelated;
@@ -136,6 +162,10 @@ body {
 @media (pointer: coarse), (max-width: 900px) {
   #walk-pad {
     display: flex;
+  }
+
+  #pause-btn {
+    display: block;
   }
 
   #hint {

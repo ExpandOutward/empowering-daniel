@@ -11,6 +11,8 @@ import {
 } from "./areas";
 import { SideInput } from "./input";
 import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
+import { loadProgress, resetLevelObjects, seedDebugInventory } from "./inventory";
+import { drawPauseMenu, movePauseCursor, pauseSlotLabel, type PauseCursor } from "./pauseMenu";
 import { safeRoomProps } from "./safeRoom";
 import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
 
@@ -106,6 +108,8 @@ export class SideGame {
   private pendingFacing: DanielFacing | null = null;
   private cueBob = 0;
   private actionLock = 0;
+  private paused = false;
+  private pauseCursor: PauseCursor = { row: 0, col: 0 };
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
@@ -114,6 +118,16 @@ export class SideGame {
     this.area = AREAS.front;
     this.scene = this.sceneFor(this.area.id);
     this.player = { x: this.area.spawnX, y: this.area.spawnY, facing: "right", moving: false, anim: 0 };
+    loadProgress();
+    resetLevelObjects();
+    if (new URLSearchParams(window.location.search).get("debugInventory") === "1") {
+      seedDebugInventory();
+    }
+    const pauseBtn = document.querySelector<HTMLButtonElement>("#pause-btn");
+    pauseBtn?.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      this.input.pressPause();
+    });
     this.snapCamera();
     this.publishDebug();
     this.resize();
@@ -145,6 +159,24 @@ export class SideGame {
   };
 
   private update(dt: number): void {
+    const pausePress = this.input.takePress("pause");
+    const action = this.input.takePress("action");
+    const defend = this.input.takePress("defend");
+
+    if (pausePress) {
+      this.setPaused(!this.paused);
+      this.publishDebug();
+      return;
+    }
+
+    if (this.paused) {
+      if (defend) this.setPaused(false);
+      else this.updatePauseCursor();
+      this.publishDebug();
+      return;
+    }
+
+    this.input.clearMenuSteps();
     this.cueBob = (this.cueBob + dt * 3) % 1;
     this.actionLock = Math.max(0, this.actionLock - dt);
 
@@ -153,9 +185,6 @@ export class SideGame {
       this.publishDebug();
       return;
     }
-
-    const action = this.input.takePress("action");
-    this.input.takePress("defend");
 
     if (this.area.kind === "tree") {
       this.updateTree(dt, action);
@@ -421,6 +450,10 @@ export class SideGame {
       cue: target ? "action" : null,
       prompt: target ? `Action: ${target.label}` : null,
       fading: this.fadeMode !== "none",
+      paused: this.paused,
+      pauseRow: this.pauseCursor.row,
+      pauseCol: this.pauseCursor.col,
+      pauseLabel: this.paused ? pauseSlotLabel(this.pauseCursor) : null,
     };
   }
 
@@ -497,6 +530,24 @@ export class SideGame {
       ctx.fillStyle = `rgba(8,10,8,${this.fade})`;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
+
+    if (this.paused) drawPauseMenu(ctx, this.pauseCursor);
+  }
+
+  private setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.player.moving = false;
+    this.input.clearMenuSteps();
+    if (paused) this.pauseCursor = { row: 0, col: 0 };
+  }
+
+  private updatePauseCursor(): void {
+    let step = this.input.takeMenuStep();
+    while (step) {
+      if (step.y !== 0) this.pauseCursor = movePauseCursor(this.pauseCursor, 0, step.y);
+      else if (step.x !== 0) this.pauseCursor = movePauseCursor(this.pauseCursor, step.x, 0);
+      step = this.input.takeMenuStep();
+    }
   }
 
   private drawPrompt(ctx: CanvasRenderingContext2D, cam: number, camY: number): void {
@@ -548,7 +599,7 @@ export class SideGame {
   }
 
   private resize = (): void => {
-    const stage = this.canvas.parentElement;
+    const stage = this.canvas.closest("#stage") ?? this.canvas.parentElement;
     const availW = Math.max(160, (stage?.clientWidth ?? window.innerWidth) - 8);
     const availH = Math.max(120, (stage?.clientHeight ?? window.innerHeight) - 8);
     let scale = Math.min(availW / VIEW_W, availH / VIEW_H);

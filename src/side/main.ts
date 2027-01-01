@@ -36,6 +36,10 @@ declare global {
       cue: "action" | null;
       prompt: string | null;
       fading: boolean;
+      paused: boolean;
+      pauseRow: number;
+      pauseCol: number;
+      pauseLabel: string | null;
     };
   }
 }
