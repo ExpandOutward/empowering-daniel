@@ -337,7 +337,6 @@ export const AREAS: Record<AreaId, AreaDef> = {
         label: "Bedroom 2",
         useY: 260,
         useRange: 12,
-        facing: "down",
       },
       {
         id: "bedroom1",
@@ -356,8 +355,8 @@ export const AREAS: Record<AreaId, AreaDef> = {
       },
       {
         id: "bathroom",
-        x: 560,
-        w: 42,
+        x: 556,
+        w: 48,
         dest: "bathroom",
         destX: 120,
         destY: 230,
