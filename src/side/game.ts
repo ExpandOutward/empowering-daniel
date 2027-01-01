@@ -86,6 +86,21 @@ function isBedroom(id: string): boolean {
   return id === "bedroom1" || id === "bedroom";
 }
 
+// Hall. Back carpet starts near y=227; front edge is y=264.
+const HALL_FAR_Y = 225;
+const HALL_NEAR_Y = 266;
+const HALL_FAR_SCALE = 2.15;
+const HALL_NEAR_SCALE = 2.68;
+
+function hallScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (HALL_NEAR_Y - y) / (HALL_NEAR_Y - HALL_FAR_Y)));
+  return HALL_NEAR_SCALE + (HALL_FAR_SCALE - HALL_NEAR_SCALE) * t;
+}
+
+function isHall(id: string): boolean {
+  return id === "upstairs";
+}
+
 /** Desk front edge: (0,233) -> (19,233) -> (84,236) -> (120,213) -> (121,183). */
 function saferoomDeskFrontY(x: number): number {
   const px = Math.max(0, x);
@@ -273,6 +288,7 @@ export class SideGame {
     if (this.area.id === "garage") return garageScale(this.player.y);
     if (this.area.id === "saferoom") return saferoomScale(this.player.y);
     if (isBedroom(this.area.id)) return bedroomScale(this.player.y);
+    if (isHall(this.area.id)) return hallScale(this.player.y);
     if (this.area.kind === "room3d") return 3.45;
     return 1;
   }
@@ -294,7 +310,9 @@ export class SideGame {
               ? DANIEL_FOOT_HALF_SPAN * saferoomScale(y)
               : isBedroom(this.area.id)
                 ? DANIEL_FOOT_HALF_SPAN * bedroomScale(y)
-                : 0;
+                : isHall(this.area.id)
+                  ? DANIEL_FOOT_HALF_SPAN * hallScale(y)
+                  : 0;
     return canStand(this.area, x, y, halfSpan);
   }
 
@@ -507,7 +525,9 @@ export class SideGame {
         ? DANIEL_FOOT_HALF_SPAN * saferoomScale(this.player.y)
         : isBedroom(this.area.id)
           ? DANIEL_FOOT_HALF_SPAN * bedroomScale(this.player.y)
-          : 0;
+          : isHall(this.area.id)
+            ? DANIEL_FOOT_HALF_SPAN * hallScale(this.player.y)
+            : 0;
     return nearestUse(this.area, this.player.x, this.player.y, this.player.facing, footHalfSpan);
   }
 
@@ -696,6 +716,8 @@ export class SideGame {
             ? saferoomScale(this.player.y)
             : isBedroom(this.area.id)
               ? bedroomScale(this.player.y)
+              : isHall(this.area.id)
+                ? hallScale(this.player.y)
             : frontYardScale(this.player.y);
     const depthNearScale =
       this.area.id === "backyard"
@@ -706,11 +728,13 @@ export class SideGame {
             ? SAFEROOM_NEAR_SCALE
             : isBedroom(this.area.id)
               ? BEDROOM_NEAR_SCALE
+              : isHall(this.area.id)
+                ? HALL_NEAR_SCALE
             : FRONT_YARD_SCALE;
     const lift =
-      this.area.kind === "room3d" && this.area.id !== "saferoom" && !isBedroom(this.area.id)
+      this.area.kind === "room3d" && this.area.id !== "saferoom" && !isBedroom(this.area.id) && !isHall(this.area.id)
         ? 150
-        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage" || this.area.id === "saferoom" || isBedroom(this.area.id)
+        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage" || this.area.id === "saferoom" || isBedroom(this.area.id) || isHall(this.area.id)
           ? Math.round((Math.round(36 * depthNearScale) + 16) * (depthScale / depthNearScale))
           : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
