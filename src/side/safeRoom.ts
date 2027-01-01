@@ -21,6 +21,7 @@ interface LoadedArt {
   letter: HTMLCanvasElement;
   letterIcon: HTMLCanvasElement;
   keyIcon: HTMLCanvasElement;
+  bedroom: HTMLCanvasElement;
 }
 
 let art: LoadedArt | null = null;
@@ -58,8 +59,9 @@ export function loadSafeRoomArt(): Promise<void> {
     loadImage("saferoom/letter.png"),
     loadImage("saferoom/letter-icon.png"),
     loadImage("saferoom/key-icon.png"),
-  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon]) => {
-    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon };
+    loadImage("bedroom1.png"),
+  ]).then(([room, sky, windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon, bedroom]) => {
+    art = { room, sky, window: windowArt, doorRear, doorEast, chest, desk, basket, bookshelf, letter, letterIcon, keyIcon, bedroom };
   });
 }
 
@@ -86,10 +88,10 @@ export function buildSafeRoom(): HTMLCanvasElement {
 export function buildBedroom1(): HTMLCanvasElement {
   if (bedroomBackground) return bedroomBackground;
   const loaded = requireArt();
-  const canvas = makeCanvas(VIEW_W, VIEW_H);
+  const canvas = makeCanvas(loaded.bedroom.width, loaded.bedroom.height);
   const ctx = ctx2d(canvas);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(loaded.room, 0, 0);
+  ctx.drawImage(loaded.bedroom, 0, 0);
   bedroomBackground = canvas;
   return canvas;
 }

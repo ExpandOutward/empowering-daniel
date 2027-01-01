@@ -442,7 +442,7 @@ export function buildScene(area: AreaDef = AREAS.front): Scene {
     return {
       sky: emptyLayer(VIEW_W + 240),
       farTrees: emptyLayer(VIEW_W + 360),
-      yard: area.id === "bedroom1" ? buildBedroom1() : buildSafeRoom(),
+      yard: area.id === "saferoom" ? buildSafeRoom() : buildBedroom1(),
       sidewalk: emptyLayer(area.worldW),
       foreground: emptyLayer(area.worldW),
       indoor: true,

@@ -46,11 +46,16 @@ const GARAGE_FAR_Y = 189;
 const GARAGE_NEAR_Y = 266;
 const GARAGE_FAR_SCALE = 2.22;
 const GARAGE_NEAR_SCALE = 2.61;
-// Safe Room and Bedroom 1. Smaller at the back wall, a bit larger toward the camera.
+// Safe Room. Smaller at the back wall, a bit larger toward the camera.
 const SAFEROOM_FAR_Y = 184;
 const SAFEROOM_NEAR_Y = 266;
 const SAFEROOM_FAR_SCALE = 2.2;
 const SAFEROOM_NEAR_SCALE = 2.7;
+// Bedroom 1 and Bedroom 2. Back carpet starts lower than the Study Room floor.
+const BEDROOM_FAR_Y = 210;
+const BEDROOM_NEAR_Y = 265;
+const BEDROOM_FAR_SCALE = 2.15;
+const BEDROOM_NEAR_SCALE = 2.68;
 
 function frontYardScale(y: number): number {
   const t = Math.max(0, Math.min(1, (FRONT_YARD_NEAR_Y - y) / (FRONT_YARD_NEAR_Y - FRONT_YARD_FAR_Y)));
@@ -70,6 +75,15 @@ function garageScale(y: number): number {
 function saferoomScale(y: number): number {
   const t = Math.max(0, Math.min(1, (SAFEROOM_NEAR_Y - y) / (SAFEROOM_NEAR_Y - SAFEROOM_FAR_Y)));
   return SAFEROOM_NEAR_SCALE + (SAFEROOM_FAR_SCALE - SAFEROOM_NEAR_SCALE) * t;
+}
+
+function bedroomScale(y: number): number {
+  const t = Math.max(0, Math.min(1, (BEDROOM_NEAR_Y - y) / (BEDROOM_NEAR_Y - BEDROOM_FAR_Y)));
+  return BEDROOM_NEAR_SCALE + (BEDROOM_FAR_SCALE - BEDROOM_NEAR_SCALE) * t;
+}
+
+function isBedroom(id: string): boolean {
+  return id === "bedroom1" || id === "bedroom";
 }
 
 /** Desk front edge: (0,233) -> (19,233) -> (84,236) -> (120,213) -> (121,183). */
@@ -257,7 +271,8 @@ export class SideGame {
     if (this.area.id === "front") return frontYardScale(this.player.y);
     if (this.area.id === "backyard") return backYardScale(this.player.y);
     if (this.area.id === "garage") return garageScale(this.player.y);
-    if (this.area.id === "saferoom" || this.area.id === "bedroom1") return saferoomScale(this.player.y);
+    if (this.area.id === "saferoom") return saferoomScale(this.player.y);
+    if (isBedroom(this.area.id)) return bedroomScale(this.player.y);
     if (this.area.kind === "room3d") return 3.45;
     return 1;
   }
@@ -275,9 +290,11 @@ export class SideGame {
           ? DANIEL_FOOT_HALF_SPAN * backYardScale(y)
           : this.area.id === "garage"
             ? DANIEL_FOOT_HALF_SPAN * garageScale(y)
-            : this.area.id === "saferoom" || this.area.id === "bedroom1"
+            : this.area.id === "saferoom"
               ? DANIEL_FOOT_HALF_SPAN * saferoomScale(y)
-              : 0;
+              : isBedroom(this.area.id)
+                ? DANIEL_FOOT_HALF_SPAN * bedroomScale(y)
+                : 0;
     return canStand(this.area, x, y, halfSpan);
   }
 
@@ -486,9 +503,11 @@ export class SideGame {
       return { id: exit.id, label: exit.label, x: 240, y: this.player.y, exit };
     }
     const footHalfSpan =
-      this.area.id === "saferoom" || this.area.id === "bedroom1"
+      this.area.id === "saferoom"
         ? DANIEL_FOOT_HALF_SPAN * saferoomScale(this.player.y)
-        : 0;
+        : isBedroom(this.area.id)
+          ? DANIEL_FOOT_HALF_SPAN * bedroomScale(this.player.y)
+          : 0;
     return nearestUse(this.area, this.player.x, this.player.y, this.player.facing, footHalfSpan);
   }
 
@@ -673,21 +692,25 @@ export class SideGame {
         ? backYardScale(this.player.y)
         : this.area.id === "garage"
           ? garageScale(this.player.y)
-          : this.area.id === "saferoom" || this.area.id === "bedroom1"
+          : this.area.id === "saferoom"
             ? saferoomScale(this.player.y)
+            : isBedroom(this.area.id)
+              ? bedroomScale(this.player.y)
             : frontYardScale(this.player.y);
     const depthNearScale =
       this.area.id === "backyard"
         ? BACK_YARD_NEAR_SCALE
         : this.area.id === "garage"
           ? GARAGE_NEAR_SCALE
-          : this.area.id === "saferoom" || this.area.id === "bedroom1"
+          : this.area.id === "saferoom"
             ? SAFEROOM_NEAR_SCALE
+            : isBedroom(this.area.id)
+              ? BEDROOM_NEAR_SCALE
             : FRONT_YARD_SCALE;
     const lift =
-      this.area.kind === "room3d" && this.area.id !== "saferoom" && this.area.id !== "bedroom1"
+      this.area.kind === "room3d" && this.area.id !== "saferoom" && !isBedroom(this.area.id)
         ? 150
-        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage" || this.area.id === "saferoom" || this.area.id === "bedroom1"
+        : this.area.id === "front" || this.area.id === "backyard" || this.area.id === "garage" || this.area.id === "saferoom" || isBedroom(this.area.id)
           ? Math.round((Math.round(36 * depthNearScale) + 16) * (depthScale / depthNearScale))
           : 52;
     const y = Math.round(this.player.y - camY - lift + bob);
