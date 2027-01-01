@@ -93,7 +93,7 @@ body {
   aspect-ratio: 1 / 0.9;
   max-width: calc(100% - 16px);
   max-height: calc(100% - 16px);
-  padding: 7% 8%;
+  padding: 5% 7%;
   overflow: auto;
   pointer-events: auto;
   touch-action: pan-y;

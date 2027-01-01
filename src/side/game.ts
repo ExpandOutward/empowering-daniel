@@ -11,7 +11,17 @@ import {
 } from "./areas";
 import { SideInput } from "./input";
 import { DANIEL_FOOT_HALF_SPAN, drawDaniel, type DanielFacing } from "./danielSprite";
-import { addObject, hasObject, loadProgress, resetLevelObjects, seedDebugInventory } from "./inventory";
+import {
+  LETTER_OBJECT,
+  SKELETON_KEY_OBJECT,
+  addObject,
+  hasObject,
+  isChestEmptied,
+  loadProgress,
+  markChestEmptied,
+  resetLevelObjects,
+  seedDebugInventory,
+} from "./inventory";
 import { drawPauseMenu, movePauseCursor, pauseSlotLabel, type PauseCursor } from "./pauseMenu";
 import { safeRoomLetter, safeRoomProps } from "./safeRoom";
 import { VIEW_H, VIEW_W, buildScene, type Scene } from "./scene";
@@ -115,6 +125,7 @@ export class SideGame {
   private readonly pageLayer: HTMLElement | null;
   private readonly pageTextEl: HTMLElement | null;
   private pendingLetter = false;
+  private bookshelfStep = 0;
 
   constructor(canvas: HTMLCanvasElement, pad: HTMLElement | null) {
     this.canvas = canvas;
@@ -187,8 +198,12 @@ export class SideGame {
     if (this.message || this.pageText) {
       this.actionLock = Math.max(0, this.actionLock - dt);
       if ((action || defend) && this.actionLock <= 0) {
-        this.closeDialogue();
-        this.actionLock = 0.25;
+        if (action && this.advanceBookshelfDialogue()) {
+          this.actionLock = 0.25;
+        } else {
+          this.closeDialogue();
+          this.actionLock = 0.25;
+        }
       }
       this.player.moving = false;
       this.input.clearMenuSteps();
@@ -360,8 +375,19 @@ export class SideGame {
     if (!target) return;
     if (target.exit?.message) {
       this.pendingLetter = target.exit.id === "letter";
-      if (target.exit.page) this.showPage(target.exit.message);
-      else this.message = target.exit.message;
+      this.bookshelfStep = target.exit.id === "bookshelf" ? 1 : 0;
+      const text =
+        target.exit.id === "chest"
+          ? isChestEmptied()
+            ? "There's nothing important here."
+            : "Skeleton Key"
+          : target.exit.message;
+      if (target.exit.id === "chest" && !isChestEmptied()) {
+        addObject(SKELETON_KEY_OBJECT);
+        markChestEmptied();
+      }
+      if (target.exit.page) this.showPage(text);
+      else this.message = text;
       this.player.moving = false;
       this.actionLock = 0.25;
       return;
@@ -584,8 +610,16 @@ export class SideGame {
   private closeDialogue(): void {
     this.message = null;
     this.pageText = null;
+    this.bookshelfStep = 0;
     this.takeLetterIfPending();
     this.syncPageLayer();
+  }
+
+  private advanceBookshelfDialogue(): boolean {
+    if (this.bookshelfStep !== 1 || !this.message) return false;
+    this.message = "There are also hand written journals.";
+    this.bookshelfStep = 2;
+    return true;
   }
 
   private syncPageLayer(): void {
@@ -669,12 +703,7 @@ export class SideGame {
   private takeLetterIfPending(): void {
     if (!this.pendingLetter) return;
     this.pendingLetter = false;
-    addObject({
-      id: "letter",
-      name: "Letter",
-      description: "Hi Daniel.",
-      icon: "level-1-matt/saferoom/letter-icon.png",
-    });
+    addObject(LETTER_OBJECT);
   }
 
   private propCoversDaniel(prop: { x: number; frontY: number }): boolean {
@@ -695,7 +724,7 @@ export class SideGame {
     this.canvas.style.width = `${Math.floor(VIEW_W * scale)}px`;
     this.canvas.style.height = `${Math.floor(VIEW_H * scale)}px`;
     if (this.pageTextEl) {
-      const pageSize = Math.max(16, Math.round(this.canvas.clientWidth * 0.052));
+      const pageSize = Math.max(14, Math.round(this.canvas.clientWidth * 0.034));
       this.pageTextEl.style.fontSize = `${pageSize}px`;
     }
   };

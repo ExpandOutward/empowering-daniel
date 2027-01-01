@@ -69,20 +69,26 @@ export function pauseSlotDescription(cursor: PauseCursor): string {
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return ["???"];
+  const paragraphs = text.split("\n");
   const lines: string[] = [];
-  let line = words[0];
-  for (let i = 1; i < words.length; i++) {
-    const next = `${line} ${words[i]}`;
-    if (ctx.measureText(next).width <= maxWidth) line = next;
-    else {
-      lines.push(line);
-      line = words[i];
+  for (const paragraph of paragraphs) {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      continue;
     }
+    let line = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const next = `${line} ${words[i]}`;
+      if (ctx.measureText(next).width <= maxWidth) line = next;
+      else {
+        lines.push(line);
+        line = words[i];
+      }
+    }
+    lines.push(line);
   }
-  lines.push(line);
-  return lines;
+  return lines.length > 0 ? lines : ["???"];
 }
 
 function slotFilled(row: number, col: number): boolean {
@@ -164,9 +170,11 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
   ctx.fillStyle = "#f4f0e4";
   ctx.font = "bold 12px Trebuchet MS, sans-serif";
   ctx.fillText(name, boxX + 8, boxY + 18, boxW - 16);
-  ctx.font = "11px Trebuchet MS, sans-serif";
+  ctx.font = "10px Trebuchet MS, sans-serif";
   const lines = wrapText(ctx, detail, boxW - 16);
-  for (let i = 0; i < Math.min(lines.length, 4); i++) {
-    ctx.fillText(lines[i], boxX + 8, boxY + 36 + i * 14, boxW - 16);
+  const lineH = 11;
+  const maxLines = Math.max(1, Math.floor((boxH - 36) / lineH));
+  for (let i = 0; i < Math.min(lines.length, maxLines); i++) {
+    if (lines[i]) ctx.fillText(lines[i], boxX + 8, boxY + 32 + i * lineH, boxW - 16);
   }
 }
