@@ -1,24 +1,24 @@
 export const OBJECT_SLOT_COUNT = 10;
 
 export const ARMOR_SLOTS = [
-  { id: "belt-of-truth", name: "Belt of Truth" },
-  { id: "breastplate-of-righteousness", name: "Breastplate of Righteousness" },
-  { id: "shoes-of-the-gospel-of-peace", name: "Shoes of the Gospel of Peace" },
-  { id: "shield-of-faith", name: "Shield of Faith" },
-  { id: "helmet-of-salvation", name: "Helmet of Salvation" },
-  { id: "sword-of-the-spirit", name: "Sword of the Spirit" },
+  { id: "belt-of-truth", name: "Belt of Truth", description: "???" },
+  { id: "breastplate-of-righteousness", name: "Breastplate of Righteousness", description: "???" },
+  { id: "shoes-of-the-gospel-of-peace", name: "Shoes of the Gospel of Peace", description: "???" },
+  { id: "shield-of-faith", name: "Shield of Faith", description: "???" },
+  { id: "helmet-of-salvation", name: "Helmet of Salvation", description: "???" },
+  { id: "sword-of-the-spirit", name: "Sword of the Spirit", description: "???" },
 ] as const;
 
 export const FRUIT_SLOTS = [
-  { id: "love", name: "Love" },
-  { id: "joy", name: "Joy" },
-  { id: "peace", name: "Peace" },
-  { id: "longsuffering", name: "Longsuffering" },
-  { id: "kindness", name: "Kindness" },
-  { id: "goodness", name: "Goodness" },
-  { id: "faithfulness", name: "Faithfulness" },
-  { id: "gentleness", name: "Gentleness" },
-  { id: "self-control", name: "Self-Control" },
+  { id: "love", name: "Love", description: "???" },
+  { id: "joy", name: "Joy", description: "???" },
+  { id: "peace", name: "Peace", description: "???" },
+  { id: "longsuffering", name: "Longsuffering", description: "???" },
+  { id: "kindness", name: "Kindness", description: "???" },
+  { id: "goodness", name: "Goodness", description: "???" },
+  { id: "faithfulness", name: "Faithfulness", description: "???" },
+  { id: "gentleness", name: "Gentleness", description: "???" },
+  { id: "self-control", name: "Self-Control", description: "???" },
 ] as const;
 
 export type ArmorId = (typeof ARMOR_SLOTS)[number]["id"];
@@ -27,6 +27,7 @@ export type FruitId = (typeof FRUIT_SLOTS)[number]["id"];
 export interface LevelObject {
   id: string;
   name: string;
+  description?: string;
 }
 
 interface ProgressSave {
@@ -114,7 +115,7 @@ export function resetLevelObjects(): void {
 export function addObject(item: LevelObject): boolean {
   if (levelObjects.length >= OBJECT_SLOT_COUNT) return false;
   if (levelObjects.some((entry) => entry.id === item.id)) return false;
-  levelObjects = [...levelObjects, { id: item.id, name: item.name }];
+  levelObjects = [...levelObjects, { id: item.id, name: item.name, description: item.description }];
   return true;
 }
 
@@ -150,8 +151,8 @@ export function isFruitUnlocked(id: FruitId): boolean {
 export function seedDebugInventory(): void {
   loadProgress();
   resetLevelObjects();
-  addObject({ id: "house-key", name: "House Key" });
-  addObject({ id: "note", name: "Note" });
+  addObject({ id: "house-key", name: "House Key", description: "???" });
+  addObject({ id: "note", name: "Note", description: "???" });
   armor = { ...armor, "belt-of-truth": true, "shield-of-faith": true, "sword-of-the-spirit": true };
   fruit = { ...fruit, love: true, joy: true, "self-control": true };
 }

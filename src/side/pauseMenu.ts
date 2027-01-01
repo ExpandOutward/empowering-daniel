@@ -45,8 +45,34 @@ export function pauseSlotLabel(cursor: PauseCursor): string {
   return isFruitUnlocked(fruit.id) ? fruit.name : "???";
 }
 
-function rowWidth(count: number): number {
-  return count * SLOT + (count - 1) * GAP;
+export function pauseSlotDescription(cursor: PauseCursor): string {
+  const slot = clampPauseCursor(cursor);
+  if (slot.row === 0) {
+    return getLevelObjects()[slot.col]?.description ?? "???";
+  }
+  if (slot.row === 1) {
+    const armor = ARMOR_SLOTS[slot.col];
+    return isArmorUnlocked(armor.id) ? armor.description : "???";
+  }
+  const fruit = FRUIT_SLOTS[slot.col];
+  return isFruitUnlocked(fruit.id) ? fruit.description : "???";
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return ["???"];
+  const lines: string[] = [];
+  let line = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const next = `${line} ${words[i]}`;
+    if (ctx.measureText(next).width <= maxWidth) line = next;
+    else {
+      lines.push(line);
+      line = words[i];
+    }
+  }
+  lines.push(line);
+  return lines;
 }
 
 function slotFilled(row: number, col: number): boolean {
@@ -67,15 +93,16 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
   ctx.fillStyle = "#f4f0e4";
   ctx.fillText("Paused", VIEW_W / 2, 22);
 
+  const left = 16;
   const rowTops = [46, 104, 162];
   for (let row = 0; row < PAUSE_ROWS.length; row++) {
     const count = PAUSE_ROWS[row];
     const top = rowTops[row];
     ctx.font = "bold 11px Trebuchet MS, sans-serif";
+    ctx.textAlign = "left";
     ctx.fillStyle = "#f4f0e4";
-    ctx.fillText(ROW_LABELS[row], VIEW_W / 2, top);
+    ctx.fillText(ROW_LABELS[row], left, top);
 
-    const left = Math.round((VIEW_W - rowWidth(count)) / 2);
     const slotTop = top + 6;
     for (let col = 0; col < count; col++) {
       const x = left + col * (SLOT + GAP);
@@ -91,11 +118,23 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, cursor: PauseCursor
     }
   }
 
-  const info = pauseSlotLabel(selected);
-  ctx.font = "bold 12px Trebuchet MS, sans-serif";
-  ctx.fillStyle = "rgba(12,16,10,0.72)";
-  const width = Math.min(VIEW_W - 24, Math.ceil(ctx.measureText(info).width) + 16);
-  ctx.fillRect(VIEW_W / 2 - width / 2, VIEW_H - 28, width, 18);
+  const boxX = 196;
+  const boxY = 208;
+  const boxW = VIEW_W - 16 - boxX;
+  const boxH = 52;
+  ctx.fillStyle = "#8fbf6a";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = "rgba(12, 18, 12, 0.92)";
+  ctx.fillRect(boxX + 2, boxY + 2, boxW - 4, boxH - 4);
+
+  const name = pauseSlotLabel(selected);
+  const detail = pauseSlotDescription(selected);
+  ctx.textAlign = "left";
   ctx.fillStyle = "#f4f0e4";
-  ctx.fillText(info, VIEW_W / 2, VIEW_H - 15);
+  ctx.font = "bold 12px Trebuchet MS, sans-serif";
+  ctx.fillText(name, boxX + 8, boxY + 16, boxW - 16);
+  ctx.font = "11px Trebuchet MS, sans-serif";
+  const lines = wrapText(ctx, detail, boxW - 16);
+  ctx.fillText(lines[0] ?? "???", boxX + 8, boxY + 32, boxW - 16);
+  if (lines[1]) ctx.fillText(lines[1], boxX + 8, boxY + 44, boxW - 16);
 }
