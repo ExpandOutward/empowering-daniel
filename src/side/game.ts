@@ -451,7 +451,7 @@ export class SideGame {
       const exit = this.area.exits[0];
       return { id: exit.id, label: exit.label, x: 240, y: this.player.y, exit };
     }
-    return nearestUse(this.area, this.player.x, this.player.y);
+    return nearestUse(this.area, this.player.x, this.player.y, this.player.facing);
   }
 
   private publishDebug(): void {

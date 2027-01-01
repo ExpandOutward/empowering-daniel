@@ -33,6 +33,9 @@ export interface ExitZone {
   useY?: number;
   useRange?: number;
   message?: string;
+  facing?: "left" | "right" | "up" | "down";
+  nearRightOf?: readonly { x: number; y: number }[];
+  nearRect?: { x: number; y: number; w: number; h: number };
 }
 
 export interface PorchItem {
@@ -368,8 +371,35 @@ export const AREAS: Record<AreaId, AreaDef> = {
       ],
     ],
     exits: [
-      { id: "desk", x: 35, w: 55, dir: "up", mark: "path", label: "Investigate", useY: 242, useRange: 10, message: "You have no objects to investigate." },
-      { id: "basket", x: 64, w: 22, dir: "up", mark: "path", label: "Search", useY: 260, useRange: 12, message: "There's nothing important here." },
+      {
+        id: "desk",
+        x: 121,
+        w: 18,
+        dir: "up",
+        mark: "path",
+        label: "Investigate",
+        useY: 214,
+        useRange: 18,
+        facing: "left",
+        nearRightOf: [
+          { x: 121, y: 183 },
+          { x: 120, y: 213 },
+          { x: 84, y: 236 },
+        ],
+        message: "You have no objects to investigate.",
+      },
+      {
+        id: "basket",
+        x: 36,
+        w: 27,
+        dir: "up",
+        mark: "path",
+        label: "Search",
+        useY: 260,
+        useRange: 14,
+        nearRect: { x: 36, y: 254, w: 27, h: 12 },
+        message: "There's nothing important here.",
+      },
       { id: "chest", x: 238, w: 64, dir: "up", mark: "path", label: "Search", useY: 198, useRange: 12, message: "There's nothing important here." },
       { id: "small", x: 306, w: 50, dir: "up", mark: "door", label: "Search", useY: 194, useRange: 18, message: "It's locked." },
       { id: "bedroom1", x: 430, w: 40, dest: "bedroom1", destX: 331, destY: 196, destFacing: "down", dir: "down", mark: "door", label: "Bedroom 1", useY: 234, useRange: 18 },
@@ -517,17 +547,82 @@ function onSegment(
   return dot <= len;
 }
 
-export function nearestUse(area: AreaDef, x: number, y: number): UseTarget | null {
+function distToSegment(
+  x: number,
+  y: number,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = dx * dx + dy * dy;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len));
+  return Math.hypot(x - (a.x + dx * t), y - (a.y + dy * t));
+}
+
+function polylineXAtY(line: readonly { x: number; y: number }[], y: number): number | null {
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i];
+    const b = line[i + 1];
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    if (y < minY || y > maxY) continue;
+    if (a.y === b.y) return Math.max(a.x, b.x);
+    return a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+  }
+  return null;
+}
+
+function distToRect(x: number, y: number, rect: { x: number; y: number; w: number; h: number }): number {
+  const cx = Math.max(rect.x, Math.min(rect.x + rect.w, x));
+  const cy = Math.max(rect.y, Math.min(rect.y + rect.h, y));
+  return Math.hypot(x - cx, y - cy);
+}
+
+function exitDistance(exit: ExitZone, area: AreaDef, x: number, y: number): number | null {
+  const range = exit.useRange ?? USE_RANGE;
+  if (exit.nearRightOf && exit.nearRightOf.length >= 2) {
+    if (y < 190 || y > 238) return null;
+    const edgeX = polylineXAtY(exit.nearRightOf, y);
+    if (edgeX === null || x < edgeX) return null;
+    let dist = Infinity;
+    for (let i = 0; i < exit.nearRightOf.length - 1; i++) {
+      dist = Math.min(dist, distToSegment(x, y, exit.nearRightOf[i], exit.nearRightOf[i + 1]));
+    }
+    return dist <= range ? dist : null;
+  }
+  if (exit.nearRect) {
+    const rect = exit.nearRect;
+    const expanded = {
+      x: rect.x - range,
+      y: rect.y - range,
+      w: rect.w + range * 2,
+      h: rect.h + range * 2,
+    };
+    if (x < expanded.x || x > expanded.x + expanded.w || y < expanded.y || y > expanded.y + expanded.h) return null;
+    if (area.walkable && !canStandPoint(area, x, y)) return null;
+    return distToRect(x, y, rect);
+  }
+  const point = exitUsePoint(exit, area);
+  const dist = Math.hypot(x - point.x, y - point.y);
+  return dist <= range ? dist : null;
+}
+
+export function nearestUse(
+  area: AreaDef,
+  x: number,
+  y: number,
+  facing?: "left" | "right" | "up" | "down",
+): UseTarget | null {
   let best: UseTarget | null = null;
   let bestDist = Infinity;
   for (const exit of area.exits) {
+    if (exit.facing && facing !== exit.facing) continue;
+    const dist = exitDistance(exit, area, x, y);
+    if (dist === null || dist > bestDist) continue;
     const point = exitUsePoint(exit, area);
-    const dist = Math.hypot(x - point.x, y - point.y);
-    const range = exit.useRange ?? USE_RANGE;
-    if (dist <= range && dist <= bestDist) {
-      bestDist = dist;
-      best = { id: exit.id, label: exit.label, x: point.x, y: point.y, exit };
-    }
+    bestDist = dist;
+    best = { id: exit.id, label: exit.label, x: point.x, y: point.y, exit };
   }
   return best;
 }
