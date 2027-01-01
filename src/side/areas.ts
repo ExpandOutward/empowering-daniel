@@ -573,13 +573,27 @@ function polylineXAtY(line: readonly { x: number; y: number }[], y: number): num
   return null;
 }
 
-function distToRect(x: number, y: number, rect: { x: number; y: number; w: number; h: number }): number {
-  const cx = Math.max(rect.x, Math.min(rect.x + rect.w, x));
-  const cy = Math.max(rect.y, Math.min(rect.y + rect.h, y));
-  return Math.hypot(x - cx, y - cy);
+/** Distance from the horizontal foot segment [x-hs, x+hs] at y to an axis-aligned rect. */
+function distSegmentToRect(
+  x: number,
+  y: number,
+  hs: number,
+  rect: { x: number; y: number; w: number; h: number },
+): number {
+  const left = x - hs;
+  const right = x + hs;
+  const rectRight = rect.x + rect.w;
+  const rectBottom = rect.y + rect.h;
+  let dx = 0;
+  if (right < rect.x) dx = rect.x - right;
+  else if (left > rectRight) dx = left - rectRight;
+  let dy = 0;
+  if (y < rect.y) dy = rect.y - y;
+  else if (y > rectBottom) dy = y - rectBottom;
+  return Math.hypot(dx, dy);
 }
 
-function exitDistance(exit: ExitZone, area: AreaDef, x: number, y: number): number | null {
+function exitDistance(exit: ExitZone, area: AreaDef, x: number, y: number, footHalfSpan: number): number | null {
   const range = exit.useRange ?? USE_RANGE;
   if (exit.nearRightOf && exit.nearRightOf.length >= 2) {
     if (y < 190 || y > 238) return null;
@@ -592,16 +606,9 @@ function exitDistance(exit: ExitZone, area: AreaDef, x: number, y: number): numb
     return dist <= range ? dist : null;
   }
   if (exit.nearRect) {
-    const rect = exit.nearRect;
-    const expanded = {
-      x: rect.x - range,
-      y: rect.y - range,
-      w: rect.w + range * 2,
-      h: rect.h + range * 2,
-    };
-    if (x < expanded.x || x > expanded.x + expanded.w || y < expanded.y || y > expanded.y + expanded.h) return null;
     if (area.walkable && !canStandPoint(area, x, y)) return null;
-    return distToRect(x, y, rect);
+    const dist = distSegmentToRect(x, y, footHalfSpan, exit.nearRect);
+    return dist <= range ? dist : null;
   }
   const point = exitUsePoint(exit, area);
   const dist = Math.hypot(x - point.x, y - point.y);
@@ -613,12 +620,13 @@ export function nearestUse(
   x: number,
   y: number,
   facing?: "left" | "right" | "up" | "down",
+  footHalfSpan = 0,
 ): UseTarget | null {
   let best: UseTarget | null = null;
   let bestDist = Infinity;
   for (const exit of area.exits) {
     if (exit.facing && facing !== exit.facing) continue;
-    const dist = exitDistance(exit, area, x, y);
+    const dist = exitDistance(exit, area, x, y, footHalfSpan);
     if (dist === null || dist > bestDist) continue;
     const point = exitUsePoint(exit, area);
     bestDist = dist;
